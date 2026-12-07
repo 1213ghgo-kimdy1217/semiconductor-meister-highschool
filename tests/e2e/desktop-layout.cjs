@@ -1,5 +1,6 @@
 // Geometry and interaction checks for the desktop inspection console. Synthetic camera only.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const { randomUUID } = require('node:crypto');
 const BASE = process.argv[2] || 'http://localhost:5173';
 const results = [];
 function check(name, ok, detail = '') {
@@ -43,6 +44,11 @@ function check(name, ok, detail = '') {
     const g = await geometry();
     check(label + ': no page scrolling', g.scrollW <= g.width + 1 && g.scrollH <= g.height + 1, JSON.stringify(g));
     for (const [name, selector] of panels) check(label + ': ' + name + ' visible in viewport', await inView(page.locator(selector)));
+    const rows = page.locator('[aria-labelledby="records-title"] tbody tr');
+    if (await rows.count()) {
+      const boxes = await Promise.all((await rows.all()).map(row => inView(row)));
+      check(label + ': all visible record rows fit',boxes.every(Boolean));
+    }
     for (const name of ['카메라 연결', '기준 사진 등록', '검사만 시험']) {
       const button = page.getByRole('button', { name, exact: true });
       if (await button.count()) check(label + ': ' + name + ' in viewport', await inView(button));
@@ -60,6 +66,21 @@ function check(name, ok, detail = '') {
   try {
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.__station && window.__station.store.status.state !== 'opening');
+
+    const fixtureRecords = Array.from({ length:12 }, (_,i) => {
+      const time = new Date(Date.UTC(2026,11,7,1,0,i)).toISOString();
+      return { id:randomUUID(), mode:'live', camera:'real', expected:null, deviceSession:1, cycle:i+1, capture:i+1,
+        frameIds:[], verdict:i%3===0?'HOLD':i%2===0?'NG':'OK', holdReason:i%3===0?'no_object':null,
+        attempts:1, trail:[], method:'layout-fixture', version:'layout-test', calibrationVersion:1, scores:null,
+        requestedAt:time, firstFrameAt:null, decidedAt:time, cameraLabel:'Layout fixture camera',
+        plc:'none', plcDetail:null, route:null, released:false, collectionConfirmed:false, faultCode:null,
+        closedWhy:null, thumb:null, updatedAt:time };
+    });
+    await page.evaluate(records => { for (const record of records) window.__station.store.putRecord(record); },fixtureRecords);
+    await page.waitForFunction(() => window.__station.store.status.pending === 0);
+    await page.reload({ waitUntil:'networkidle' });
+    await page.waitForFunction(() => window.__station.getSnapshot().records.length >= 12);
+
     for (const [width, height] of [[1366,768],[1440,900],[1920,1080],[1280,720]]) {
       await page.setViewportSize({ width, height });
       await checkGeometry(width + 'x' + height);
@@ -123,7 +144,7 @@ function check(name, ok, detail = '') {
     check('Confusion table remains accessible', await page.getByRole('heading', { name:'재촬영 혼동 표' }).isVisible());
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name:'공정·통신 자세히', exact:true }).click();
-    check('Process drawing and communication history accessible', await page.getByRole('img', { name:/공정 그림/ }).isVisible() && await page.getByText('통신 기록', { exact:false }).isVisible());
+    check('Process drawing and communication history accessible', await page.getByRole('img', { name:/공정 그림/ }).isVisible() && await page.getByRole('dialog', { name:'공정·통신 자세히', exact:true }).locator('summary').filter({ hasText:'통신 기록' }).isVisible());
     await page.keyboard.press('Escape');
     await simAction(() => bench.getByRole('button', { name:'치우기', exact:true }).click());
     await simAction(() => page.getByRole('button', { name:'준비 · 운전 허가', exact:true }).click());
@@ -133,11 +154,14 @@ function check(name, ok, detail = '') {
     await until(() => page.evaluate(() => window.__station.getSnapshot().sim?.snapshot.plcStep === 'wait_collection'),25000);
     await page.getByRole('tab', { name:'시험 모드', exact:true }).click();
     const deviceVerdict = page.locator('[aria-labelledby="verdict-title"]');
+    const decisionBounds = await deviceVerdict.boundingBox();
+    const previewBounds = await deviceVerdict.locator('.verdict-preview').boundingBox();
+    check('Device evidence and delivery fit inside verdict card', !!decisionBounds && !!previewBounds && previewBounds.y + previewBounds.height <= decisionBounds.y + decisionBounds.height + 1);
     check('Device verdict distinguishes delivery and physical collection', (await deviceVerdict.innerText()).includes('PLC 전달') && (await deviceVerdict.innerText()).includes('실물 수거') && (await deviceVerdict.innerText()).includes('미확인'));
     await checkGeometry('1280x720 populated simulation');
     await page.setViewportSize({ width:1366,height:768 });
     await snapshot('DEVICE_NG');
-    for (const [width,height] of [[768,900],[390,844],[320,800]]) {
+    for (const [width,height] of [[640,360],[768,900],[390,844],[320,800]]) {
       await page.setViewportSize({ width,height });
       const g = await geometry();
       check(width + ': reflow avoids horizontal scrolling',g.scrollW <= g.width + 1,JSON.stringify(g));
