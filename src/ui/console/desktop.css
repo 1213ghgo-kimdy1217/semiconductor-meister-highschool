@@ -222,3 +222,16 @@
  .record-table td:nth-child(5) { max-width:none; white-space:normal; }
  .stats-actions { grid-template-columns:1fr 1fr; }
 }
+
+/* Native dialog has an intrinsic fit-content height; drawers need an explicit bound. */
+.console-dialog--drawer { height:calc(100dvh - 166px); max-height:calc(100dvh - 166px); }
+.verdict-empty p:first-of-type { font-size:14px; }
+@media(min-width:1100px) and (max-height:800px) and (min-height:660px) {
+ .console-dialog--drawer { height:calc(100dvh - 148px); max-height:calc(100dvh - 148px); }
+ .console-test-band { margin-inline:-14px; }
+ .process-steps li { font-size:10px; }
+}
+@media(max-width:1099px),(max-height:659px) {
+ .console-dialog--drawer { height:calc(100dvh - 24px); max-height:calc(100dvh - 24px); }
+ .console-test-band { margin-inline:-12px; }
+}
