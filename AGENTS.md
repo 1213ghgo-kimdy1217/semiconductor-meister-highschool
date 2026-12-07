@@ -46,3 +46,15 @@
 `codex/team-cloud-storage`의 초안 PR #2로 전달한다. **main에 직접 푸시하거나 PR을 임의로 병합하지 않는다.** 키·런타임 자료·`node_modules`·`dist`·`.baze-files`를 커밋하지 않는다.
 
 Vercel Production은 `https://wafer-inspection-4inch.vercel.app`에서 READY로 확인했다. 프로젝트 `prj_wkDJIFpPFENmdYfMXRoDg25ToeWy`, 팀 `team_jygW9ZnBaGtmwpvrc8QVwKNq`다. 배포 코드는 `a70ee06ea10fc2e0b80624597add475c3994bf3c`이며 파일 업로드 배포라 GitHub 자동 동기화가 없다. 코드 수정 후 별도 재배포해야 한다. `SUPABASE_URL`만 등록돼 있고 공개용 키는 미등록이다. 실제 운영 HTTP·브라우저 점검은 연결 문제로 미완료이며 READY를 화면 동작 검증으로 보고하지 않는다. BAZE와 배포 주소의 IndexedDB는 서로 별개다.
+
+
+## PC 한 화면 검사 콘솔 (2026-12-07)
+
+화면 변경은 codex/desktop-inspection-dashboard / PR #3이며 기존 팀 저장 PR #2 위에 쌓는다. main 직접 푸시·임의 병합 금지는 유지한다. Console의 팀 계정은 상단 버튼으로 여는 Dialog 안에 있다. 기준 사진 설정과 시험 모드의 가상 장치 조작은 비모달 창, 판정/공정/집계 상세는 모달 창이다. 설정 창을 열고 닫을 때 카메라나 DeviceLink를 새로 만들지 않는다.
+
+PC 폭 1100px 이상·높이 660px 이상에서 main workspace와 최근 기록/집계를 창 높이에 맞춘다. 좁거나 낮은 창에는 문서 스크롤을 허용하여 내용과 조작을 보존한다. 페이지 overflow:hidden으로 정보를 가려 맞추지 않는다. 영상 object-contain과 ROI SVG의 meet를 함께 유지한다. 최근 10개 기록은 3행 페이지로 보여 준다.
+
+검증에 node tests/e2e/desktop-layout.cjs를 추가한다. 단순 scrollHeight 외에도 패널·기록 행·필수 버튼의 위치, 실제 가상 촬영 OK/NG/HOLD와 전달/수거 구분, 설정 창의 Escape·포커스 복귀를 검사한다. 최신 결과는 TEST_RESULTS.md 10장을 따른다.
+
+
+최신 화면 배포는 0fc812ae42f0c5a525d491a51df2e71c7c53afef, Production dpl_8RbjMX25Nu9dxmmFpW5QhMN2Tyhv다. 기존 운영 주소에 반영됐고 HTTP 정적 자산/API smoke 확인을 마쳤다. 운영 브라우저 직접 검토는 미실시이며 CI의 가상 장치 화면 검토와 구분한다. 공개 설정 API는 현재 configured:false다. 실제 팀 로그인·REST/Storage와 실물 장치 시험은 별도로 남는다.
