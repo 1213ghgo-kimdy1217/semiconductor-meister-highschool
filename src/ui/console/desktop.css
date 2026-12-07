@@ -235,3 +235,11 @@
  .console-dialog--drawer { height:calc(100dvh - 24px); max-height:calc(100dvh - 24px); }
  .console-test-band { margin-inline:-12px; }
 }
+
+@media(max-width:1099px),(max-height:659px) {
+ .console-nav-actions { min-width:0; max-width:100%; flex-shrink:1; }
+ .console-brand { max-width:100%; }
+}
+@media(max-width:620px) {
+ .console-nav-actions { width:100%; justify-content:flex-start; }
+}

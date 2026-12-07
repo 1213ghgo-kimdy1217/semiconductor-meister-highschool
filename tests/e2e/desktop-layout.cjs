@@ -165,6 +165,11 @@ function check(name, ok, detail = '') {
       await page.setViewportSize({ width,height });
       const g = await geometry();
       check(width + ': reflow avoids horizontal scrolling',g.scrollW <= g.width + 1,JSON.stringify(g));
+      if (g.scrollW > g.width + 1) {
+        console.log('OVERFLOW_DETAILS ' + JSON.stringify(await page.evaluate(() =>
+          [...document.querySelectorAll('body *')].map(e => ({tag:e.tagName,cls:typeof e.className === 'string'?e.className:'svg',r:e.getBoundingClientRect().right,w:e.getBoundingClientRect().width})).filter(e => e.r > innerWidth + 1).slice(0,16))));
+        await snapshot('MOBILE_OVERFLOW');
+      }
       for (const name of ['카메라 해제','기준 사진 등록','검사만 시험']) {
         check(width + ': reflow retains ' + name, await page.getByRole('button', { name, exact:true }).isVisible());
       }

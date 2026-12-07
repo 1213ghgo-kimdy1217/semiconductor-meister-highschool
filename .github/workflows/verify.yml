@@ -83,6 +83,8 @@ jobs:
           }
           if (!ready) throw new Error('Development server did not start');
           NODE
-          node tests/e2e/desktop-layout.cjs
-          node tests/e2e/sim-flow.cjs
-          node tests/e2e/cloud-flow.cjs
+          TEST_STATUS=0
+          node tests/e2e/desktop-layout.cjs || TEST_STATUS=1
+          node tests/e2e/sim-flow.cjs || TEST_STATUS=1
+          node tests/e2e/cloud-flow.cjs || TEST_STATUS=1
+          exit "$TEST_STATUS"
