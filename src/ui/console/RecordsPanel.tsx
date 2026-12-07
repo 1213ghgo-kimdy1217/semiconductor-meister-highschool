@@ -5,9 +5,10 @@ import { getStation } from '../../app/useStation';
 import { MODE_LABEL } from '../../core/store/csv';
 import { EXPECTED_LABEL, PLC_STATE_LABEL, type Expected, type InspectionRecord, type RecordMode } from '../../core/store/types';
 import { HOLD_LABEL } from '../../core/vision/analyze';
+import { Dialog } from './Dialog';
 import { btn, Card, clock, day, VerdictChip } from './kit';
 
-function Stats({ list, mode }: { list: InspectionRecord[]; mode: RecordMode }) {
+function Stats({ list, mode, detailed = false }: { list: InspectionRecord[]; mode: RecordMode; detailed?: boolean }) {
   const c = { OK: 0, NG: 0, HOLD: 0, valid: 0, released: 0, collected: 0 };
   for (const r of list) {
     c[r.verdict]++;
@@ -16,7 +17,7 @@ function Stats({ list, mode }: { list: InspectionRecord[]; mode: RecordMode }) {
     if (r.collectionConfirmed) c.collected++;
   }
   return (
-    <div>
+    <div className="stats-summary">
       <dl className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-md bg-ok-soft py-2">
           <dt className="text-[12px] text-ok">정상</dt>
@@ -32,7 +33,7 @@ function Stats({ list, mode }: { list: InspectionRecord[]; mode: RecordMode }) {
         </div>
       </dl>
       <p className="mt-1 text-[12px] text-steel">카메라 판정 기준 · {MODE_LABEL[mode]} {list.length}건</p>
-      {mode !== 'check' && (
+      {detailed && mode !== 'check' && (
         <dl className="mt-3 grid gap-1 text-[13px]">
           <div className="flex justify-between">
             <dt className="text-steel">PLC 전달 래치</dt>
@@ -120,7 +121,7 @@ function ExportMenu() {
     ['이벤트·통신 기록 CSV', () => void station.exportEvents()],
   ];
   return (
-    <details className="relative mt-3">
+    <details className="records-export relative">
       <summary className={`${btn.secondary} w-full cursor-pointer list-none`}>기록 내보내기</summary>
       <ul className="absolute right-0 bottom-full z-10 mb-1 grid w-full gap-px overflow-hidden rounded-md border border-rule bg-rule shadow-lg">
         {items.map(([label, fn]) => (
@@ -144,15 +145,21 @@ function ExportMenu() {
 
 export function RecordsPanel({ st }: { st: StationSnapshot }) {
   const [tab, setTab] = useState<RecordMode | null>(null);
+  const [page, setPage] = useState(0);
+  const [statsOpen, setStatsOpen] = useState(false);
   const mode: RecordMode = tab ?? (st.mode === 'sim' ? 'sim' : 'live');
   const list = useMemo(() => st.records.filter((r) => r.mode === mode), [st.records, mode]);
   const recent = list.slice(0, 10);
+  const pageCount = Math.max(1, Math.ceil(recent.length / 3));
+  const currentPage = Math.min(page, pageCount - 1);
+  const visible = recent.slice(currentPage * 3, currentPage * 3 + 3);
 
   return (
-    <section aria-label="기록" className="grid gap-4 px-4 pb-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+    <section aria-label="기록" className="console-records">
       <Card
         id="records-title"
         title="최근 10개 기록"
+        className="console-records-list"
         right={
           <div role="tablist" aria-label="기록 종류" className="flex rounded-md border border-rule p-0.5 text-[13px]">
             {(['live', 'sim', 'check'] as RecordMode[]).map((m) => (
@@ -161,7 +168,7 @@ export function RecordsPanel({ st }: { st: StationSnapshot }) {
                 type="button"
                 role="tab"
                 aria-selected={mode === m}
-                onClick={() => setTab(m)}
+                onClick={() => { setTab(m); setPage(0); }}
                 className={`rounded px-2.5 py-0.5 ${mode === m ? 'bg-ink font-semibold text-white' : 'text-steel hover:text-ink'}`}
               >
                 {MODE_LABEL[m]}
@@ -171,10 +178,10 @@ export function RecordsPanel({ st }: { st: StationSnapshot }) {
         }
       >
         {recent.length === 0 ? (
-          <p className="text-[14px] text-steel">{MODE_LABEL[mode]} 기록이 아직 없어요.</p>
+          <div className="records-empty"><p>{MODE_LABEL[mode]} 기록이 아직 없어요.</p><p>검사가 끝나면 결과가 이곳에 쌓여요.</p></div>
         ) : (
-          <div className="-mx-4 overflow-x-auto px-4">
-            <table className="w-full min-w-[640px] text-[13px]">
+          <div className="records-table-wrap">
+            <table className="record-table w-full text-[12px]">
               <thead>
                 <tr className="text-left text-[12px] text-steel">
                   <th scope="col" className="py-1 pr-2 font-normal">근거</th>
@@ -187,7 +194,7 @@ export function RecordsPanel({ st }: { st: StationSnapshot }) {
                 </tr>
               </thead>
               <tbody>
-                {recent.map((r) => (
+                {visible.map((r) => (
                   <tr key={r.id} className="border-t border-rule align-middle">
                     <td className="py-1.5 pr-2">
                       {r.thumb ? <img src={r.thumb} alt="" className="size-8 rounded bg-well" /> : <span className="inline-block size-8 rounded bg-paper" />}
@@ -208,12 +215,22 @@ export function RecordsPanel({ st }: { st: StationSnapshot }) {
             </table>
           </div>
         )}
+        {recent.length > 0 && <nav aria-label="최근 기록 페이지" className="records-pagination">
+          <span data-testid="records-page">{currentPage * 3 + 1}–{Math.min(currentPage * 3 + 3, recent.length)} / {recent.length}건</span>
+          <div className="flex items-center gap-2">
+            <button type="button" className={btn.small} aria-label="이전 기록 페이지" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>이전</button>
+            <span>{currentPage + 1} / {pageCount}</span>
+            <button type="button" className={btn.small} aria-label="다음 기록 페이지" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>다음</button>
+          </div>
+        </nav>}
       </Card>
-      <Card id="stats-title" title={`집계 · ${MODE_LABEL[mode]}`}>
+      <Card id="stats-title" title={`집계 · ${MODE_LABEL[mode]}`} className="console-stats">
         <Stats list={list} mode={mode} />
-        {mode === 'check' && <Confusion list={list} />}
-        <ExportMenu />
+        <div className="stats-actions"><button type="button" className={btn.secondary} onClick={() => setStatsOpen(true)}>집계 자세히</button><ExportMenu /></div>
       </Card>
+      {statsOpen && <Dialog title={'집계 자세히 · ' + MODE_LABEL[mode]} onClose={() => setStatsOpen(false)}>
+        <Stats list={list} mode={mode} detailed />{mode === 'check' && <Confusion list={list} />}
+      </Dialog>}
     </section>
   );
 }

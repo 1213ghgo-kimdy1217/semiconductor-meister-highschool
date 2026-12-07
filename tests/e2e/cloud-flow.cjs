@@ -171,9 +171,29 @@ function ownerFrom(request) {
       await wait(150);
     }
   };
+
+  const simAction = async (action) => {
+    const opener = page.getByRole('button', { name: '가상 장치 조작', exact: true });
+    if (await opener.getAttribute('aria-expanded') !== 'true') await opener.click();
+    await action();
+    const closer = page.getByRole('button', { name: '가상 장치 조작 닫기', exact: true });
+    if (await closer.isVisible()) await closer.click();
+  };
+
+  const openConsoleAccount = async () => {
+    if (new URL(page.url()).pathname !== '/') return;
+    if (!await page.getByTestId('cloud-panel').isVisible()) await page.getByRole('button', { name: '팀 계정', exact: true }).click();
+  };
+  const closeConsoleAccount = async () => {
+    if (new URL(page.url()).pathname !== '/') return;
+    const dialog = page.getByRole('dialog', { name: '팀 계정', exact: true });
+    if (await dialog.isVisible()) await dialog.getByRole('button', { name: /닫기$/ }).click();
+  };
+
   const cloud = () => page.evaluate(() => window.__station.cloud.snapshot);
   const outbox = () => page.evaluate(() => window.__station.store.listOutbox());
   const login = async (who) => {
+    await openConsoleAccount();
     await page.getByTestId('cloud-email-input').fill(`team-${who}@example.test`);
     await page.getByTestId('cloud-password-input').fill('mock-password-for-browser-tests-only');
     await page.getByTestId('cloud-login').click();
@@ -231,6 +251,7 @@ function ownerFrom(request) {
       && migrated.records.some((record) => record.id === SEED_ID)
       && migrated.events.some((event) => event.type === 'migration-probe'));
     check('Signed-out records stay on this PC', (await cloud()).ownerId === null && inspections.size === 0);
+    await openConsoleAccount();
     check('Login panel has no sign-up action', await page.getByTestId('cloud-login').count() === 1
       && await page.getByRole('button', { name: /회원가입|가입하기/ }).count() === 0);
 
@@ -245,6 +266,7 @@ function ownerFrom(request) {
     check('Historical event follows its inspection and keeps its local identity', [...events.values()].some((event) =>
       event.inspection_id === SEED_ID && event.owner_id === OWNER_A && Number.isInteger(event.local_event_id)));
 
+    await closeConsoleAccount();
     // Real application simulation path, while the cloud fails.
     await page.getByRole('button', { name: '시험 모드', exact: true }).click();
     await page.getByRole('button', { name: '카메라 연결', exact: true }).click();
@@ -253,20 +275,20 @@ function ownerFrom(request) {
     const bench = page.getByRole('group', { name: '가상 작업대' });
     await page.getByRole('button', { name: '기준 사진 등록', exact: true }).click();
     for (const [item, index] of [['빈 자리', 0], ['정상 시편 A', 1], ['불량 시편 A', 2]]) {
-      await bench.getByRole('button', { name: item, exact: true }).click();
+      await simAction(async () => { await bench.getByRole('button', { name: item, exact: true }).click(); });
       await wait(300);
       await page.locator('[aria-labelledby="ref-title"] li').nth(index).getByRole('button', { name: /찍기/ }).click();
       await page.waitForFunction((i) => document.querySelectorAll('[aria-labelledby="ref-title"] li')[i]?.querySelector('canvas'), index);
     }
-    await bench.getByRole('button', { name: '치우기', exact: true }).click();
-    await page.getByRole('button', { name: '닫기', exact: true }).click();
-    await page.getByRole('button', { name: '준비 · 운전 허가', exact: true }).click();
-    await page.getByRole('button', { name: '원점 복귀 (100)', exact: true }).click();
+    await simAction(async () => { await bench.getByRole('button', { name: '치우기', exact: true }).click(); });
+    await page.locator('[aria-labelledby="ref-title"]').getByRole('button', { name: '닫기', exact: true }).click();
+    await simAction(async () => { await page.getByRole('button', { name: '준비 · 운전 허가', exact: true }).click(); });
+    await simAction(async () => { await page.getByRole('button', { name: '원점 복귀 (100)', exact: true }).click(); });
     await until(() => page.evaluate(() => window.__station.getSnapshot().sim?.snapshot.phase === 'IDLE_CLOSED'));
     await settled();
     check('Reference images use account/device folders', [...uploadedImages].some((path) => path.includes(`/${OWNER_A}/refs/`)));
     cloudUnavailable = true;
-    await page.getByRole('group', { name: '한 장 투입 · 시작' }).getByRole('button', { name: '정상 시편 A 투입', exact: true }).click();
+    await simAction(async () => { await page.getByRole('group', { name: '한 장 투입 · 시작' }).getByRole('button', { name: '정상 시편 A 투입', exact: true }).click(); });
     const completed = await until(() => page.evaluate(() => {
       const station = window.__station;
       const record = station.getSnapshot().records[0];
@@ -277,6 +299,7 @@ function ownerFrom(request) {
       && completed.record.plc === 'valid' && completed.tx.some((line) => /^V1,RESULT,\d+,\d+,\d+,\d+,OK$/.test(line)));
     const pending = await until(async () => (await cloud()).pending > 0 && (await outbox()).length > 0);
     check('Failed uploads remain in a durable IndexedDB queue', pending);
+    await openConsoleAccount();
     await until(async () => /대기|실패|다시|연결/.test(await page.getByTestId('cloud-status').innerText()));
     check('Storage status shows pending upload or retry', /대기|실패|다시|연결/.test(await page.getByTestId('cloud-status').innerText()));
     const queuedIds = (await outbox()).filter((item) => item.ownerId === OWNER_A).map((item) => item.key);
@@ -285,6 +308,7 @@ function ownerFrom(request) {
     await until(async () => (await cloud()).ownerId === OWNER_A);
     const persisted = await outbox();
     check('Reload preserves account A upload queue', queuedIds.length > 0 && queuedIds.every((key) => persisted.some((item) => item.key === key && item.ownerId === OWNER_A)));
+    await openConsoleAccount();
     await page.getByTestId('cloud-logout').click();
     await until(async () => (await cloud()).ownerId === null);
     check('Logging out retains queued records locally', (await outbox()).some((item) => item.ownerId === OWNER_A));
@@ -301,6 +325,7 @@ function ownerFrom(request) {
     await until(() => inspections.has(bRecord.id));
     check('New account B records sync without draining account A queue', inspections.get(bRecord.id)?.owner_id === OWNER_B
       && (await outbox()).some((item) => item.ownerId === OWNER_A));
+    await openConsoleAccount();
     await page.getByTestId('cloud-logout').click();
     await until(async () => (await cloud()).ownerId === null);
     await login('a');
@@ -345,6 +370,7 @@ function ownerFrom(request) {
       && (await page.getByTestId('team-records').innerText()) !== firstPage);
 
     // Regression: an old sign-in response must not undo a later logout.
+    await openConsoleAccount();
     await page.getByTestId('cloud-logout').click();
     await until(async () => (await cloud()).ownerId === null);
     delayPasswordLogin = true;

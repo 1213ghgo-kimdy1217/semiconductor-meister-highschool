@@ -88,8 +88,9 @@ export function VideoPanel({
   const refs = st.settings.refs;
 
   return (
-    <section aria-label="실시간 영상" className="rounded-lg border border-rule bg-panel">
-      <div ref={hostRef} className="relative aspect-video overflow-hidden rounded-t-lg bg-well">
+    <section aria-label="실시간 영상" className="console-video">
+      <div className="console-video-heading"><div><span className="console-eyebrow">CAMERA VIEW</span><h2>실시간 영상</h2></div><span className={'camera-feed-state ' + (live ? 'camera-feed-state--live' : '')}><span aria-hidden />{live ? (cam.virtual ? '가상 영상' : 'LIVE') : '카메라 대기'}</span></div>
+      <div ref={hostRef} className="console-video-stage relative overflow-hidden bg-well">
         {live && (
           <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-hidden>
             <RoiShape roi={st.settings.roi} w={w} h={h} color={roiColor} faint={!!draftRoi} />
@@ -119,7 +120,7 @@ export function VideoPanel({
                 <p className="mt-2 text-[12px]">노트북 내장 카메라가 아니라 검사대 위 USB 카메라를 골라요.</p>
               </div>
             ) : (
-              <div>
+              <div className="camera-empty"><svg className="camera-empty-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><rect x="6" y="13" width="36" height="27" rx="5"/><path d="m15 13 3-6h12l3 6"/><circle cx="24" cy="26" r="8"/></svg>
                 <p className="font-semibold text-white">
                   {cam.phase === 'starting' ? '카메라를 여는 중이에요' : cam.phase === 'lost' ? '카메라 연결이 끊겼어요' : cam.phase === 'error' ? '카메라를 열지 못했어요' : '카메라 영상이 여기에 보여요'}
                 </p>
@@ -145,7 +146,7 @@ export function VideoPanel({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-rule p-3">
+      <div className="console-video-controls">
         {live ? (
           <button type="button" className={btn.secondary} onClick={() => station.disconnectCamera()} disabled={watching}>
             카메라 해제
@@ -196,7 +197,7 @@ export function VideoPanel({
             {st.checking ? '검사 중…' : '검사만 시험'}
           </button>
         </span>
-        <span className="ml-auto text-[12px] text-steel">
+        <span className="console-ref-status text-[12px] text-steel">
           기준:{' '}
           {(['empty', 'ok', 'ng'] as RefKind[]).map((k, i) => (
             <span key={k} className={refs[k] ? 'font-semibold text-ok' : ''}>
@@ -207,7 +208,7 @@ export function VideoPanel({
         </span>
       </div>
       {(checkWhy && live && !st.checking && !st.register) || st.refsNote ? (
-        <p className="border-t border-rule px-3 py-2 text-[12px] text-hold-ink">{st.refsNote ?? checkWhy}</p>
+        <p className="console-camera-note text-[12px] text-hold-ink">{st.refsNote ?? checkWhy}</p>
       ) : null}
     </section>
   );

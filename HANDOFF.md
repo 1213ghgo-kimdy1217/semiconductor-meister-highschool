@@ -130,3 +130,10 @@ README·환경 변수 예시·AGENTS·HANDOFF·TEST_RESULTS·마이그레이션�
 ### 5-5. 실제 장치
 
 `arduino/Wafer_Two_Gate_PLC/controller.h`를 받으면 PROTOCOL 10장을 대조한다. 실제 카메라로 정상/불량 각 10회 이상 새로 재촬영하고 COMMISSIONING 순서로 정상 3회·불량 3회 분류와 실패 상황을 확인한다. HARDWARE_VALUES 빈칸은 실측값으로만 채운다. 서버 게시와 실물 검증을 구분한다.
+
+
+## 6. PC 콘솔 화면 개편 (2026-12-07)
+
+작업 브랜치: codex/desktop-inspection-dashboard. 상단 상태 네 칸, 카메라/판정/공정, 최근 기록과 집계를 PC 창 안에 배치했다. 팀 계정·기준 사진·상세 정보는 Dialog로 이동했고 최근 기록은 3행 페이지로 최근 10개를 유지한다. 폭 1100px·높이 660px보다 작은 창에는 읽기와 조작을 위해 자연스러운 문서 스크롤을 허용한다. 장치·판정·로컬/클라우드 핵심 로직과 DB 정책은 변경하지 않았다.
+
+검증 명령에 node tests/e2e/desktop-layout.cjs를 추가했다. 실제 실행 결과와 배포 상태는 TEST_RESULTS.md의 최신 항목을 확인한다. 로컬 작업 연결이 중단되고 npm 설치가 403으로 거부되어 연결된 GitHub API와 기존 검증 CI에서 작업을 이어간다. 실제 하드웨어 검증은 여전히 별도다.
