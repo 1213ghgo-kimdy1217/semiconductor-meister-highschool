@@ -52,9 +52,14 @@ Vercel Production은 `https://wafer-inspection-4inch.vercel.app`에서 READY로 
 
 화면 변경은 codex/desktop-inspection-dashboard / PR #3이며 기존 팀 저장 PR #2 위에 쌓는다. main 직접 푸시·임의 병합 금지는 유지한다. Console의 팀 계정은 상단 버튼으로 여는 Dialog 안에 있다. 기준 사진 설정과 시험 모드의 가상 장치 조작은 비모달 창, 판정/공정/집계 상세는 모달 창이다. 설정 창을 열고 닫을 때 카메라나 DeviceLink를 새로 만들지 않는다.
 
-PC 폭 1100px 이상·높이 660px 이상에서 main workspace와 최근 기록/집계를 창 높이에 맞춘다. 좁거나 낮은 창에는 문서 스크롤을 허용하여 내용과 조작을 보존한다. 페이지 overflow:hidden으로 정보를 가려 맞추지 않는다. 영상 object-contain과 ROI SVG의 meet를 함께 유지한다. 최근 10개 기록은 3행 페이지로 보여 준다.
+PC 폭 860px 이상·높이 660px 이상에서 main workspace와 최근 기록/집계를 창 높이에 맞춘다. 좁거나 낮은 창에는 문서 스크롤을 허용하여 내용과 조작을 보존한다. 페이지 overflow:hidden으로 정보를 가려 맞추지 않는다. 영상 object-contain과 ROI SVG의 meet를 함께 유지한다. 최근 10개 기록은 3행 페이지로 보여 준다.
 
 검증에 node tests/e2e/desktop-layout.cjs를 추가한다. 단순 scrollHeight 외에도 패널·기록 행·필수 버튼의 위치, 실제 가상 촬영 OK/NG/HOLD와 전달/수거 구분, 설정 창의 Escape·포커스 복귀를 검사한다. 최신 결과는 TEST_RESULTS.md 10장을 따른다.
 
 
 최신 화면 배포는 0fc812ae42f0c5a525d491a51df2e71c7c53afef, Production dpl_8RbjMX25Nu9dxmmFpW5QhMN2Tyhv다. 기존 운영 주소에 반영됐고 HTTP 정적 자산/API smoke 확인을 마쳤다. 운영 브라우저 직접 검토는 미실시이며 CI의 가상 장치 화면 검토와 구분한다. 공개 설정 API는 현재 configured:false다. 실제 팀 로그인·REST/Storage와 실물 장치 시험은 별도로 남는다.
+
+
+최신 PC 대응은 폭 860px부터이며 899×867·1024×768 추가 검증을 포함한다. 최신 검증 커밋 be0bbc38c5cf0569c5c415fd185e3ae1d7b6f795 / CI 47814267072에서 단위96/96·브라우저182/182·타입·빌드·번들 검사가 통과했다. 배포 최신값은 TEST_RESULTS 10-2를 확인한다.
+
+좁은 PC 창 대응을 포함한 최종 배포는 dpl_CQR3w9sYEazdE9K3EibXbLL3VHyi이며 기존 운영 별칭에 연결됐다. 코드 be0bbc38c5cf0569c5c415fd185e3ae1d7b6f795가 기준이다. 앞선 배포 ID보다 TEST_RESULTS 10-2의 최종 정보를 우선한다.
