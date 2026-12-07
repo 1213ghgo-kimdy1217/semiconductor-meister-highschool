@@ -9,6 +9,8 @@ import { TopBar } from '../ui/console/TopBar';
 import { VerdictPanel } from '../ui/console/VerdictPanel';
 import { VideoPanel } from '../ui/console/VideoPanel';
 import { CloudPanel } from '../ui/console/CloudPanel';
+import { Dialog } from '../ui/console/Dialog';
+import '../ui/console/desktop.css';
 
 export default function Console() {
   const st = useStation();
@@ -16,33 +18,34 @@ export default function Console() {
   const link = useLink();
   const store = useStore();
   const [refOpen, setRefOpen] = useState(false);
+  const [cloudOpen, setCloudOpen] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
   const [draftRoi, setDraftRoi] = useState<Roi | null>(null);
-
-  const closeRef = () => {
-    setRefOpen(false);
-    setDraftRoi(null);
-  };
-
+  const closeRef = () => { setRefOpen(false); setDraftRoi(null); };
   return (
-    <div className="min-h-screen">
-      <TopBar st={st} cam={cam} link={link} store={store} />
-      <CloudPanel />
-      <main className="grid gap-4 p-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <VideoPanel st={st} cam={cam} refOpen={refOpen} onToggleRef={() => (refOpen ? closeRef() : setRefOpen(true))} draftRoi={refOpen ? draftRoi : null} />
-          {refOpen && <ReferencePanel st={st} draft={draftRoi} setDraft={setDraftRoi} onClose={closeRef} />}
-          {st.mode === 'sim' && <SimPanel st={st} />}
+    <div className={'inspection-console ' + (st.mode === 'sim' ? 'inspection-console--sim' : '')}>
+      <TopBar st={st} cam={cam} link={link} store={store} onOpenCloud={() => setCloudOpen(true)} onToggleSim={() => setSimOpen(!simOpen)} simOpen={simOpen} />
+      <main className="console-workspace" aria-label="검사 작업 공간">
+        <div className="console-camera-column">
+          <VideoPanel st={st} cam={cam} refOpen={refOpen} onToggleRef={() => refOpen ? closeRef() : setRefOpen(true)} draftRoi={refOpen ? draftRoi : null} />
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <ProcessPanel st={st} link={link} />
+        <div className="console-insight-column">
           <VerdictPanel st={st} />
+          <ProcessPanel st={st} link={link} />
         </div>
       </main>
       <RecordsPanel st={st} />
-      <footer className="px-4 pb-6 text-[12px] text-steel">
-        운전 시작·정지·복구는 HMI에서 해요. 이 화면은 촬영·판정과 결과 전달만 하고 모터나 게이트를 움직이는 명령을 보내지 않아요. PC의 Chrome 또는 Edge에서 쓰세요.
+      <footer className="console-footer">
+        <span><b>4″ MODEL WAFER</b> · 인쇄 시편 비교 · 실제 반도체 미세 결함 검사가 아니에요</span>
+        <span>운전 시작·정지·복구·수거 확인은 <b>HMI</b>에서 해요.</span>
       </footer>
+      {refOpen && <Dialog title="기준 사진 설정" onClose={closeRef} modal={false} className="console-reference-drawer">
+        <ReferencePanel st={st} draft={draftRoi} setDraft={setDraftRoi} onClose={closeRef} />
+      </Dialog>}
+      {st.mode === 'sim' && simOpen && <Dialog title="가상 장치 조작" onClose={() => setSimOpen(false)} modal={false} className="console-sim-drawer">
+        <SimPanel st={st} />
+      </Dialog>}
+      {cloudOpen && <Dialog title="팀 계정" onClose={() => setCloudOpen(false)} className="console-cloud-dialog"><CloudPanel /></Dialog>}
     </div>
   );
 }
-

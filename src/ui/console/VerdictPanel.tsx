@@ -1,10 +1,11 @@
 // 마지막 판정 · 근거 영역 · 점수(확률 아님) · 카메라 판정 / PLC 전달 / 배출 동작 / 실물 수거를 따로 표시
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { LastShown, StationSnapshot } from '../../app/station';
 import { EXPECTED_LABEL, PLC_STATE_LABEL, type InspectionRecord } from '../../core/store/types';
 import { HOLD_LABEL, type FrameDetail, type Thresholds } from '../../core/vision/analyze';
 import { evidenceImage, type EvidenceLayer } from '../evidence';
-import { Card, clock, num, VerdictChip } from './kit';
+import { Dialog } from './Dialog';
+import { btn, Card, clock, num, VerdictChip } from './kit';
 
 function Evidence({ detail, layer, label }: { detail: FrameDetail; layer: EvidenceLayer; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -89,26 +90,35 @@ function Scores({ last, th }: { last: LastShown; th: Thresholds }) {
 }
 
 export function VerdictPanel({ st }: { st: StationSnapshot }) {
+  const [detailOpen, setDetailOpen] = useState(false);
   const last = st.last;
   const rec = last ? st.records.find((r) => r.id === last.recordId) : undefined;
   const o = last?.outcome;
   const match = last ? expectedMatch(last) : null;
-
+  const hasDelivery = !!rec && last?.source === 'device';
   return (
-    <Card
-      id="verdict-title"
-      title="마지막 판정"
-      right={
-        last && (
-          <span className={`rounded px-2 py-0.5 text-[12px] font-semibold ${last.source === 'check' ? 'bg-paper text-steel' : 'bg-[#e5eef9] text-signal'}`}>
-            {last.source === 'check' ? '검사만 시험 — 장치로 보내지 않음' : `장치 요청 cycle ${last.cycle}`}
-          </span>
-        )
-      }
-    >
-      {!last || !o ? (
-        <p className="py-6 text-center text-[14px] text-steel">아직 판정이 없어요. 기준 사진을 등록한 뒤 검사만 시험으로 먼저 확인해 보세요.</p>
-      ) : (
+    <Card id="verdict-title" title="마지막 판정" className="console-verdict" right={last && o && <>
+      <span className="verdict-source rounded bg-paper px-2 py-0.5 text-[10px] text-steel">{last.source === 'check' ? '검사만 시험 · 미전송' : 'cycle ' + last.cycle}</span>
+      <button type="button" className={btn.small} onClick={() => setDetailOpen(true)}>판정 자세히 <span aria-hidden>↗</span></button>
+    </>}>
+      {!last || !o ? <div className="verdict-empty"><span aria-hidden className="verdict-empty-symbol">—</span><p className="font-semibold">판정 대기 중</p><p>아직 판정이 없어요. 기준 사진을 등록한 뒤 검사만 시험으로 먼저 확인해 보세요.</p></div> : (
+        <div className="verdict-content">
+          <div className="verdict-summary"><VerdictChip verdict={o.verdict} size="lg" />
+            <div className="text-steel"><div>판정 {clock(new Date(performance.timeOrigin + o.decidedAt).toISOString())}</div><div>프레임 {o.frames.length}장 · {o.firstFrameAt !== null ? '첫 프레임 ' + Math.round(o.firstFrameAt - o.requestedAt) + 'ms' : '프레임 없음'}</div></div>
+          </div>
+          {match && <p className="verdict-match font-semibold">{match}</p>}
+          {o.verdict === 'HOLD' && <p className="verdict-hold text-hold-ink">{o.reason ? HOLD_LABEL[o.reason] + ' · ' : ''}판정보류는 불량으로 바꾸지 않아요.{last.source === 'device' ? ' 장치에 결과를 보내지 않아 방출하지 않아요.' : ''}</p>}
+          <div className={'verdict-preview' + (hasDelivery ? ' with-delivery' : '')}>
+            {last.detail ? <div className="verdict-evidence"><Evidence detail={last.detail} layer="view" label="판정 프레임 (밝기 보정)" /><Evidence detail={last.detail} layer="diff" label="근거: 빨강 = 기준과 다른 곳" /></div>
+              : <p className="verdict-no-evidence text-steel">근거 그림 없음 · 물체 없음·카메라 실패처럼 비교 전에 멈춘 경우</p>}
+            {rec && hasDelivery && <dl className="verdict-delivery-summary">
+              <div><dt>카메라 판정</dt><dd>{rec.verdict === 'HOLD' ? '판정보류' : rec.verdict}</dd></div>
+              <div><dt>PLC 전달</dt><dd>{PLC_STATE_LABEL[rec.plc]}</dd></div>
+              <div><dt>분기 · 배출 동작</dt><dd>{rec.released ? '동작 종료' : rec.route ? rec.route + ' 분기' : '아직 없음'}</dd></div>
+              <div><dt>실물 수거</dt><dd>{rec.collectionConfirmed ? '확인됨' : '미확인 · HMI 확인'}</dd></div>
+            </dl>}
+          </div>
+          {detailOpen && <Dialog title="판정 자세히" onClose={() => setDetailOpen(false)}>
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <VerdictChip verdict={o.verdict} reason={o.reason} size="lg" />
@@ -145,6 +155,7 @@ export function VerdictPanel({ st }: { st: StationSnapshot }) {
           {last.detail?.disc && <p className="mt-1 text-[12px] text-steel">파란 점: 정상·불량 기준이 서로 다른 곳 (차이 영역 점수를 보는 곳)</p>}
           <Scores last={last} th={st.settings.thresholds} />
           {rec && last.source === 'device' && <Delivery rec={rec} />}
+        </div>          </Dialog>}
         </div>
       )}
     </Card>

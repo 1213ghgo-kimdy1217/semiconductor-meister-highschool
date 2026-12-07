@@ -109,7 +109,7 @@ function storeCell(s: StoreStatus, count: number, cloud: CloudView): Cell {
   }
 }
 
-export function TopBar({ st, cam, link, store }: { st: StationSnapshot; cam: CameraSnapshot; link: LinkSnapshot; store: StoreStatus }) {
+export function TopBar({ st, cam, link, store, onOpenCloud, onToggleSim, simOpen }: { st: StationSnapshot; cam: CameraSnapshot; link: LinkSnapshot; store: StoreStatus; onOpenCloud: () => void; onToggleSim: () => void; simOpen: boolean }) {
   const now = useNow(1000);
   const cloud = useCloud();
   const station = getStation();
@@ -133,56 +133,35 @@ export function TopBar({ st, cam, link, store }: { st: StationSnapshot; cam: Cam
   };
 
   return (
-    <header className="border-b border-rule bg-panel">
-      {st.mode === 'sim' && (
-        <div className="test-band px-4 py-1">
-          <p className="mx-auto w-fit rounded bg-ink px-3 py-0.5 text-center text-[13px] font-bold text-white">
-            시험 모드 — 실제 포트를 열지 않고 PLC 판정 신호를 내보내지 않아요. 기록은 실제 운전 통계와 따로 쌓여요.
-          </p>
+    <header className="console-topbar">
+      {st.mode === 'sim' && <div className="test-band console-test-band"><p className="mx-auto w-fit rounded bg-ink px-3 py-0.5 text-center font-bold text-white">시험 모드 — 실제 포트를 열지 않고 PLC 판정 신호를 내보내지 않아요. 기록은 실제 운전 통계와 따로 쌓여요.</p></div>}
+      <div className="console-nav">
+        <div className="console-brand">
+          <span className="console-brand-mark" aria-hidden><svg width="28" height="28" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="currentColor" strokeWidth="1.5"/><path d="M7 12h18M7 20h18M12 5v22M20 5v22" stroke="currentColor" strokeWidth="1.2"/><path d="m13 27 3-4 3 4" fill="#f6f5f2" stroke="currentColor" strokeWidth="1.2"/></svg></span>
+          <div><span className="console-eyebrow">WAFER / VISION INSPECTION</span><h1>인쇄 이미지 기반 모형 웨이퍼 검사</h1></div>
         </div>
-      )}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
-        <div className="min-w-0">
-          <h1 className="text-[18px] font-bold">인쇄 이미지 기반 모형 웨이퍼 검사</h1>
-          <p className="text-[12px] text-steel">4인치(지름 101.6mm) 모형 · 한 장씩 투입 · 실제 반도체 미세 결함 검사가 아니에요</p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          <Link to="/team" target="_blank" rel="noopener" className="text-[13px] font-semibold text-signal underline-offset-2 hover:underline">팀 기록<span className="sr-only"> (새 탭)</span></Link>
-          <Link to="/print" target="_blank" rel="noopener" className="text-[13px] font-semibold text-signal underline-offset-2 hover:underline">
-            인쇄용 시편<span className="sr-only"> (새 탭)</span>
-          </Link>
-          <div role="group" aria-label="운전 모드" className="flex rounded-md border border-rule p-0.5 text-[13px]">
+        <nav className="console-nav-actions" aria-label="콘솔 메뉴">
+          <Link to="/team" target="_blank" rel="noopener" className="console-nav-link">팀 기록<span className="sr-only"> (새 탭)</span></Link>
+          <Link to="/print" target="_blank" rel="noopener" className="console-nav-link">인쇄용 시편<span className="sr-only"> (새 탭)</span></Link>
+          <button type="button" className="console-nav-link" onClick={onOpenCloud} aria-haspopup="dialog">팀 계정</button>
+          {st.mode === 'sim' && <button type="button" className={btn.small} onClick={onToggleSim} aria-expanded={simOpen}>가상 장치 조작</button>}
+          <div role="group" aria-label="운전 모드" className="console-mode-switch">
             {(['live', 'sim'] as Mode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={st.mode === m}
-                onClick={() => switchMode(m)}
-                className={`rounded px-3 py-1 ${st.mode === m ? (m === 'sim' ? 'bg-hold font-bold text-ink' : 'bg-ink font-semibold text-white') : 'text-steel hover:text-ink'}`}
-              >
+              <button key={m} type="button" aria-pressed={st.mode === m} onClick={() => switchMode(m)}
+                className={'rounded px-3 py-1 ' + (st.mode === m ? (m === 'sim' ? 'bg-hold font-bold text-ink' : 'bg-ink font-semibold text-white') : 'text-steel hover:text-ink')}>
                 {m === 'live' ? '실제 장치' : '시험 모드'}
               </button>
             ))}
           </div>
-        </div>
+        </nav>
       </div>
-      <div className="grid gap-px border-t border-rule bg-rule sm:grid-cols-2 lg:grid-cols-4 [&>*]:bg-panel">
+      <div className="console-status-strip" aria-label="연결 및 저장 상태">
         <StatusCell tone={c.tone} title="카메라" value={c.value} detail={c.detail} />
-        <StatusCell
-          tone={st.deviceError && !open ? 'bad' : u.tone}
-          title={st.mode === 'sim' ? 'Uno USB (가상)' : 'Uno USB'}
-          value={u.value}
-          detail={st.deviceError ?? u.detail}
-          action={
-            <button type="button" className={open ? btn.small : btn.primary + ' !px-2.5 !py-1 !text-[13px]'} onClick={toggleDevice} disabled={link.phase === 'opening'}>
-              {open ? '연결 해제' : '장치 연결'}
-            </button>
-          }
-        />
+        <StatusCell tone={st.deviceError && !open ? 'bad' : u.tone} title={st.mode === 'sim' ? 'Uno USB (가상)' : 'Uno USB'} value={u.value} detail={st.deviceError ?? u.detail}
+          action={<button type="button" className={open ? btn.small : btn.primary + ' !px-2.5 !py-1 !text-[13px]'} onClick={toggleDevice} disabled={link.phase === 'opening'}>{open ? '연결 해제' : '장치 연결'}</button>} />
         <StatusCell tone={p.tone} title={st.mode === 'sim' ? 'PLC 요청 · 운전 허가 (가상)' : 'PLC 요청 · 운전 허가'} value={p.value} detail={p.detail} />
         <StatusCell tone={s.tone} title="기록 저장" value={s.value} detail={s.detail} />
       </div>
     </header>
   );
 }
-

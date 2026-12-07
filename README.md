@@ -103,7 +103,7 @@ GitHub Actions의 [검증 설정](.github/workflows/verify.yml)도 단위 시험
 
 ### 현재 배포
 
-[검사 사이트 열기](https://wafer-inspection-4inch.vercel.app). Vercel에서 Production **READY**를 확인했다. 현재 공개용 키가 없어 로컬 저장 모드가 예상되며 팀 로그인은 아직 연결 전이다. 실제 사이트의 HTTP 응답·화면 점검은 연결 문제로 완료하지 못했다.
+[검사 사이트 열기](https://wafer-inspection-4inch.vercel.app). Vercel에서 Production **READY**를 확인했다. 현재 공개용 키가 없어 로컬 저장 모드가 예상되며 팀 로그인은 아직 연결 전이다. 2026-12-07에 새 화면 배포 후 HTTP 응답과 정적 자산을 확인했다. 화면 검토는 CI의 가상 장치 브라우저에서 수행했다.
 
 이번 배포는 파일 업로드 방식이며 GitHub 자동 배포 연결은 없다. 코드 변경 후 별도 재배포가 필요하고 PR을 main에 합친 상태도 아니다. BAZE와 Vercel은 주소가 달라 기존 BAZE 브라우저 기록이 자동으로 옮겨지지 않는다. 키는 Vercel 환경 변수 설정에 직접 넣고 채팅에 보내지 않는다.
 
@@ -132,3 +132,22 @@ GitHub Actions의 [검증 설정](.github/workflows/verify.yml)도 단위 시험
 | `src/config/hardware.ts` | `PLC_INTERFACE_VERIFIED` — 시운전 뒤에만 true (표시용) |
 | `tests` | 단위 시험, `tests/e2e` 브라우저 시나리오 |
 
+
+
+### PC 한 화면 검사 콘솔 (2026-12-07)
+
+PC 화면 폭 860px 이상·높이 660px 이상에서는 카메라·판정·공정·최근 기록·집계를 창 높이에 맞춰 배치한다. 1366×768, 1440×900, 1920×1080, 1280×720을 회귀 시험 대상으로 둔다. 작은 창이나 확대 화면은 글자와 조작을 보존하도록 세로로 재배치한다.
+
+- 상단 **팀 계정**에서 로그인과 저장 대기열을 확인한다.
+- **기준 사진 등록**은 영상이 보이는 오른쪽 설정 창을 연다. Escape 또는 닫기로 돌아온다.
+- 시험 모드의 **가상 장치 조작**은 왼쪽 창을 연다. 실제 운전에는 나타나지 않는다.
+- 최근 10개 기록은 3개씩 이전·다음으로 본다. 전체 점수·프레임·통신·혼동 표는 각 **자세히**에서 확인하고 CSV로 전체 기록을 내보낸다.
+- 기준 사진 창과 가상 장치 창은 비모달, 팀 계정과 상세 창은 모달이다. 설정을 열고 닫아도 카메라나 장치 연결을 새로 만들지 않는다.
+
+디자인 참고: [Industrial Dashboard High-Contrast UI](https://kr.pinterest.com/pin/771874823682567091/). 이미지나 코드를 복제하지 않고 중립색·타이포그래피·정보 배치만 참고했다.
+
+
+2026-12-07: 위 PC 화면 변경을 [운영 사이트](https://wafer-inspection-4inch.vercel.app/)에 배포했다. 검증 코드는 0fc812ae42f0c5a525d491a51df2e71c7c53afef이며 [CI](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/actions/runs/47812445473/attempts/2)에서 단위 96개·브라우저154개·타입 검사·빌드가 통과했다. 운영 HTML·JS·CSS와 /team·/print·공개 설정 API의 HTTP 200, 미등록 API의 JSON 404를 확인했다. 공개 설정 API는 현재 configured:false로 팀 저장 연결은 아직 준비 전이다. 실제 카메라·장치 시험과 실제 팀 로그인은 별도다.
+
+
+최종 PC 배치는 좁은 PC 창(899×867, 1024×768)까지 검증했다. 폭 860px·높이 660px 이상에서 한 화면 배치를 사용한다. 최신 코드 be0bbc38c5cf0569c5c415fd185e3ae1d7b6f795의 [CI 47814267072](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/actions/runs/47814267072)는 단위 96/96, 브라우저 182/182(기존53+화면129), 타입·빌드·번들 검사 통과다.

@@ -46,6 +46,14 @@ function check(name, ok, detail = '') {
     }
   };
 
+  const simAction = async (action) => {
+    const opener = page.getByRole('button', { name: '가상 장치 조작', exact: true });
+    if (await opener.getAttribute('aria-expanded') !== 'true') await opener.click();
+    await action();
+    const closer = page.getByRole('button', { name: '가상 장치 조작 닫기', exact: true });
+    if (await closer.isVisible()) await closer.click();
+  };
+
   try {
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: '시험 모드' }).click();
@@ -65,7 +73,7 @@ function check(name, ok, detail = '') {
     const bench = page.getByRole('group', { name: '가상 작업대' });
     await page.getByRole('button', { name: '기준 사진 등록' }).click();
     for (const [item, idx] of [['빈 자리', 0], ['정상 시편 A', 1], ['불량 시편 A', 2]]) {
-      await bench.getByRole('button', { name: item, exact: true }).click();
+      await simAction(async () => { await bench.getByRole('button', { name: item, exact: true }).click(); });
       await wait(300);
       await page.locator('[aria-labelledby="ref-title"] li').nth(idx).getByRole('button', { name: /찍기/ }).click();
       await page.waitForFunction((i) => document.querySelectorAll('[aria-labelledby="ref-title"] li')[i]?.querySelector('canvas'), idx);
@@ -74,7 +82,7 @@ function check(name, ok, detail = '') {
 
     // ---- 검사만 시험 (장치로 보내지 않음)
     const runCheck = async (item, expected) => {
-      await bench.getByRole('button', { name: item, exact: true }).click();
+      await simAction(async () => { await bench.getByRole('button', { name: item, exact: true }).click(); });
       await wait(300);
       await page.getByLabel('놓은 것').selectOption(expected);
       await page.getByRole('button', { name: '검사만 시험' }).click();
@@ -93,22 +101,22 @@ function check(name, ok, detail = '') {
     check('검사만 시험: 불량 시편 3회 → 모두 NG', ng.every((v) => v === 'NG'), ng.join(' '));
     const empty = await many('빈 자리', 'empty', 2);
     check('검사만 시험: 빈 자리 2회 → 판정보류', empty.every((v) => v === 'HOLD'), empty.join(' '));
-    await page.getByRole('button', { name: '손 가림' }).click();
+    await simAction(async () => { await page.getByRole('button', { name: '손 가림' }).click(); });
     const hand = await many('정상 시편 A', 'occluded', 2);
-    await page.getByRole('button', { name: '✓ 손 가림' }).click();
+    await simAction(async () => { await page.getByRole('button', { name: '✓ 손 가림' }).click(); });
     check('검사만 시험: 손 가림 2회 → 판정보류', hand.every((v) => v === 'HOLD'), hand.join(' '));
     check('검사만 시험은 장치로 결과를 보내지 않는다', (await tx()).every((t) => !t.startsWith('V1,RESULT')));
 
     // ---- 가상 HMI로 실제 사이클
-    await bench.getByRole('button', { name: '치우기' }).click();
-    await page.getByRole('button', { name: '닫기' }).click();
-    await page.getByRole('button', { name: '준비 · 운전 허가' }).click();
-    await page.getByRole('button', { name: '원점 복귀 (100)' }).click();
+    await simAction(async () => { await bench.getByRole('button', { name: '치우기' }).click(); });
+    await page.locator('[aria-labelledby="ref-title"]').getByRole('button', { name: '닫기', exact: true }).click();
+    await simAction(async () => { await page.getByRole('button', { name: '준비 · 운전 허가' }).click(); });
+    await simAction(async () => { await page.getByRole('button', { name: '원점 복귀 (100)' }).click(); });
     check('HMI 원점 복귀 뒤 정지 게이트 닫힘 대기', await until(async () => (await sim())?.phase === 'IDLE_CLOSED'));
     const start = page.getByRole('group', { name: '한 장 투입 · 시작' });
     const waitCollection = () => until(async () => ((await sim())?.step === 'wait_collection' ? sim() : null), 20000);
     const confirm = async () => {
-      await page.getByRole('button', { name: '수거 확인' }).click();
+      await simAction(async () => { await page.getByRole('button', { name: '수거 확인' }).click(); });
       await until(async () => (await sim())?.step === 'idle');
     };
 
@@ -117,7 +125,7 @@ function check(name, ok, detail = '') {
       ['불량 시편 A 투입', 'NG', 'cassette_ng'],
     ]) {
       const c = (await sim()).cycle + 1;
-      await start.getByRole('button', { name: label }).click();
+      await simAction(async () => { await start.getByRole('button', { name: label }).click(); });
       const s = await waitCollection();
       const r = await resultsFor(c);
       check(`${label}: 결과 ${verdict} 한 번 → ${cassette === 'cassette_ok' ? '정상' : '불량'} 카세트로 배출`, s && r.length === 1 && r[0].endsWith(`,${verdict}`) && s.at === cassette, r.join(' / '));
@@ -129,23 +137,23 @@ function check(name, ok, detail = '') {
     }
 
     // ---- 손 가림 중 투입
-    await page.getByRole('button', { name: '손 가림' }).click();
+    await simAction(async () => { await page.getByRole('button', { name: '손 가림' }).click(); });
     const c3 = (await sim()).cycle + 1;
-    await start.getByRole('button', { name: '정상 시편 A 투입' }).click();
+    await simAction(async () => { await start.getByRole('button', { name: '정상 시편 A 투입' }).click(); });
     await wait(6000);
     check('손으로 가린 6초 동안 결과·촬영 실패를 보내지 않는다', (await resultsFor(c3)).length === 0 && (await failedFor(c3)).length === 0 && (await sim()).step === 'wait_result');
-    await page.getByRole('button', { name: '✓ 손 가림' }).click();
+    await simAction(async () => { await page.getByRole('button', { name: '✓ 손 가림' }).click(); });
     const s3 = await waitCollection();
     check('손을 치우면 그때 OK를 한 번 보낸다', s3 && (await resultsFor(c3)).length === 1);
     await confirm();
 
     // ---- 빈 트레이 투입 → 카메라 끊김
     const c4 = (await sim()).cycle + 1;
-    await start.getByRole('button', { name: '빈 트레이 (물체 없음) 투입' }).click();
+    await simAction(async () => { await start.getByRole('button', { name: '빈 트레이 (물체 없음) 투입' }).click(); });
     await wait(5000);
     const hud = await page.locator('[role=status]').first().innerText();
     check('빈 트레이: 결과를 보내지 않고 원판을 기다린다', (await resultsFor(c4)).length === 0 && hud.includes('원판이 보이길 기다려요'), hud);
-    await page.getByRole('button', { name: '카메라 끊김' }).click();
+    await simAction(async () => { await page.getByRole('button', { name: '카메라 끊김' }).click(); });
     const held = await until(async () => ((await sim())?.phase === 'HOLD_FAULT' ? sim() : null));
     check(
       '검사 중 카메라 끊김: CAPTURE_FAILED 한 번 → 장치 HOLD, 결과·방출 없음',

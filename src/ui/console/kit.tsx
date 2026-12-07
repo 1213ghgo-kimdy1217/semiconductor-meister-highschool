@@ -15,14 +15,14 @@ export const btn = {
 
 export function Card({ title, right, children, className = '', id }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section aria-labelledby={id} className={`rounded-lg border border-rule bg-panel ${className}`}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-rule px-4 py-2.5">
+    <section aria-labelledby={id} className={`console-card rounded-lg border border-rule bg-panel ${className}`}>
+      <div className="console-card-header flex flex-wrap items-center gap-2 border-b border-rule px-4 py-2.5">
         <h2 id={id} className="text-[15px] font-bold">
           {title}
         </h2>
         {right && <div className="ml-auto flex flex-wrap items-center gap-2">{right}</div>}
       </div>
-      <div className="p-4">{children}</div>
+      <div className="console-card-body p-4">{children}</div>
     </section>
   );
 }

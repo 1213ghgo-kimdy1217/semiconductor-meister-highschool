@@ -4,11 +4,13 @@
 
 ## 0. 현재 상태
 
+- 최신 화면 변경은 [PR #3](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/pull/3), 브랜치 `codex/desktop-inspection-dashboard`다. PR #2 위의 화면 변경이며 main 병합은 하지 않았다. 단위 96/96, 브라우저 182/182와 타입/빌드/번들 검사가 통과했다. 마지막 항목과 TEST_RESULTS 10장을 먼저 확인한다.
+
 - 기존 검사 콘솔·시험 모드·기준 등록·판정·CSV·인쇄 시편 위에 Supabase 팀 로그인·지속 저장 대기열·팀 기록 조회를 추가하는 변경이다.
 - 사용자는 초안을 참고해 다시 구성하고 연결 설정을 기다리는 동안에도 구현하도록 승인했다.
 - 기존 전용 Supabase 프로젝트에 두 마이그레이션을 적용했다. 세 표·소유자 RLS·비공개 이미지 버킷과, 지연된 업로드가 새 기록/설정을 덮어쓰지 않게 하는 보호가 있다. SQL 역할 모의 RLS 시험은 68/68 통과했고 보안 advisors는 0건이었다. 시험 rollback 뒤 사용자·검사·이미지 행은 모두 0개임을 확인했다. 실제 이메일 로그인·REST·Storage HTTP 경로 시험과는 별개다.
 - 확인 시점의 Auth 사용자 수는 0명이었다. 현재 작업 환경에는 `SUPABASE_DB_PASSWORD`와 `SUPABASE_PUBLISHABLE_KEY`가 없었다. 이전 BAZE 대화에는 두 값이 잘못됐다는 기록이 있다. 이후 변경 여부는 값을 노출하지 않고 다시 검증한다.
-- 작업 브랜치는 `codex/team-cloud-storage`, 검토용 [초안 PR #2](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/pull/2)가 열려 있다. main 직접 푸시·임의 병합은 하지 않는다.
+- 팀 저장 작업은 `codex/team-cloud-storage`의 [PR #2](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/pull/2), 최신 화면 작업은 그 위의 `codex/desktop-inspection-dashboard` [PR #3](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/pull/3)다. main 직접 푸시·임의 병합은 하지 않는다.
 - [Vercel 운영 사이트](https://wafer-inspection-4inch.vercel.app)를 파일 업로드 방식으로 배포했고 제공자 상태는 Production READY다. 배포 코드는 `a70ee06ea10fc2e0b80624597add475c3994bf3c`다. GitHub 자동 동기화는 없으며 변경 후 별도 재배포가 필요하다. 실제 운영 HTTP/화면 점검은 연결 실패로 미완료다.
 - 실제 카메라·Uno·PLC·HMI·기구 통합은 미실시다.
 
@@ -130,3 +132,21 @@ README·환경 변수 예시·AGENTS·HANDOFF·TEST_RESULTS·마이그레이션�
 ### 5-5. 실제 장치
 
 `arduino/Wafer_Two_Gate_PLC/controller.h`를 받으면 PROTOCOL 10장을 대조한다. 실제 카메라로 정상/불량 각 10회 이상 새로 재촬영하고 COMMISSIONING 순서로 정상 3회·불량 3회 분류와 실패 상황을 확인한다. HARDWARE_VALUES 빈칸은 실측값으로만 채운다. 서버 게시와 실물 검증을 구분한다.
+
+
+## 6. PC 콘솔 화면 개편 (2026-12-07)
+
+작업 브랜치: codex/desktop-inspection-dashboard. 상단 상태 네 칸, 카메라/판정/공정, 최근 기록과 집계를 PC 창 안에 배치했다. 팀 계정·기준 사진·상세 정보는 Dialog로 이동했고 최근 기록은 3행 페이지로 최근 10개를 유지한다. 폭 860px·높이 660px보다 작은 창에는 읽기와 조작을 위해 자연스러운 문서 스크롤을 허용한다. 장치·판정·로컬/클라우드 핵심 로직과 DB 정책은 변경하지 않았다.
+
+검증 명령에 node tests/e2e/desktop-layout.cjs를 추가했다. 실제 실행 결과와 배포 상태는 TEST_RESULTS.md의 최신 항목을 확인한다. 로컬 작업 연결이 중단되고 npm 설치가 403으로 거부되어 연결된 GitHub API와 기존 검증 CI에서 작업을 이어간다. 실제 하드웨어 검증은 여전히 별도다.
+
+
+화면 변경의 검증 커밋은 0fc812ae42f0c5a525d491a51df2e71c7c53afef, [CI 47812445473 재실행](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/actions/runs/47812445473/attempts/2)은 단위 96/96·브라우저154/154·타입·빌드·번들 검사 통과다. 실행 환경 연결 중단 뒤에는 GitHub API에서 변경을 복원·커밋했다. 로컬 중간 작업본은 최종 원격 브랜치와 다를 수 있으므로 다음 작업 시 원격 PR의 최종 코드를 기준으로 새 작업본을 준비하고 기존 변경을 임의로 버리지 않는다.
+
+
+2026-12-07 최종 배포: Production READY, deployment dpl_8RbjMX25Nu9dxmmFpW5QhMN2Tyhv, 운영 주소 https://wafer-inspection-4inch.vercel.app/ 가 이 배포를 가리킴을 확인했다. 운영 HTML/JS/CSS와 /team·/print·/api/cloud-config는 HTTP 200, 미등록 API는 JSON 404다. 공개 설정은 configured:false이며 실제 로그인은 미준비다. 키 값은 출력하지 않았다. 운영 화면의 직접 브라우저 재검토는 작업 환경 종료로 하지 못했으며 CI 가상 장치 화면 검토와 구분한다.
+
+
+최신 화면 검증 코드 be0bbc38c5cf0569c5c415fd185e3ae1d7b6f795 / CI 47814267072: 단위96/96, PC화면129/129, 기존브라우저25/25, 클라우드브라우저28/28, 타입·빌드·번들 검사 모두 통과. 899×867와 1024×768 PC 창도 추가 검증했고 한 화면 배치의 최소 폭은 860px로 조정했다. 최종 배포 정보는 TEST_RESULTS 10-2를 따른다.
+
+최종 운영 배포는 dpl_CQR3w9sYEazdE9K3EibXbLL3VHyi (READY), 소스 be0bbc38c5cf0569c5c415fd185e3ae1d7b6f795다. 운영 별칭과 HTML/새 JS/CSS/공개 설정 API의 200 및 미등록 API의 JSON 404를 확인했다. 마지막 문서 커밋은 실행 코드 변경 없이 이 결과만 기록한다.

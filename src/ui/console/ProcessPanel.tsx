@@ -1,11 +1,13 @@
 // 현재 공정 단계: 장치가 STATUS로 보고한 phase가 기준이고, 웹은 자기 촬영·판정 진행만 덧붙인다.
+import { useState } from 'react';
 import type { StationSnapshot } from '../../app/station';
 import { getStation, useLinkLogVersion, useNow } from '../../app/useStation';
-import { latchedRoute, processState, STATE_LABEL } from '../../core/process/flow';
+import { latchedRoute, processState, STATE_HINT, STATE_LABEL, TRACK_STEPS } from '../../core/process/flow';
 import type { LinkSnapshot } from '../../core/protocol/link';
 import { faultLabel, isPhase, PHASE_LABEL, plcCommandLabel, REJECT_LABEL } from '../../core/protocol/v1';
 import { ProcessTrack } from '../ProcessTrack';
-import { ago, Card, Flag } from './kit';
+import { Dialog } from './Dialog';
+import { ago, btn, Card, Flag } from './kit';
 
 function LinkLog() {
   useLinkLogVersion();
@@ -27,15 +29,36 @@ function LinkLog() {
 }
 
 export function ProcessPanel({ st, link }: { st: StationSnapshot; link: LinkSnapshot }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const now = useNow(500);
   const status = link.status;
   const online = link.phase === 'online';
   const state = online ? processState({ status, web: st.cycle && !st.cycle.closed && st.cycle.cycle === status?.cycle ? st.cycle.stage : 'idle', releasedCycle: st.releasedCycle }) : null;
   const route = latchedRoute(status);
   const statusAge = link.statusAt ? now - link.statusAt : null;
-
+  const sourceLabel = online ? 'Uno STATUS 기준' + (statusAge !== null ? ' · ' + ago(statusAge) : '') + ' · 실제 위치는 장비에서 확인해요.' : 'Uno가 보고한 단계가 기준이에요. 장치를 연결해 주세요.';
+  const alert = state === 'HOLD_FAULT' ? 'HOLD · ' + (status ? faultLabel(status.faultCode) : '장치 정지') + ' — 자동 재개하지 않아요. HMI에서 확인해 주세요.'
+    : link.hostReconnected ? 'PC 재접속으로 HOLD했어요. 이전 판정은 무효이며 HMI에서 복구해야 해요.'
+    : link.lastReject ? '장치가 거부: ' + (REJECT_LABEL[link.lastReject.reason] ?? link.lastReject.reason) + ' — 자동으로 다시 보내지 않아요.'
+    : state === 'WAIT_COLLECTION' ? '배출 동작 종료 · 실물 수거 미확인 — HMI에서 확인해 주세요.'
+    : online && status && !status.configured ? '운전 잠김 · 교정값 미확인 — HMI에서 확인해 주세요.' : null;
   return (
-    <Card id="process-title" title="현재 공정 단계" right={state && <span className="rounded bg-paper px-2 py-0.5 text-[13px] font-semibold">{STATE_LABEL[state]}</span>}>
+    <>
+      <Card id="process-title" title="현재 공정 단계" className="console-process"
+        right={<button type="button" className={btn.small} onClick={() => setDetailsOpen(true)}>공정·통신 자세히</button>}>
+        <div className="process-overview"><strong>{state ? STATE_LABEL[state] : '장치 상태 없음'}</strong>
+          <span className="font-mono text-[11px] text-steel">{status && online ? 'cycle ' + status.cycle + (route ? ' · ' + route : '') : 'STATUS 대기'}</span>
+        </div>
+        <ol className="process-steps" aria-label="공정 단계">
+          {TRACK_STEPS.map((step, i) => {
+            const active = state !== null && step.states.includes(state);
+            return <li key={step.key} aria-current={active ? 'step' : undefined} className={active ? 'bg-ink font-bold text-white' : 'bg-paper text-steel'}>{i + 1}. {step.label}</li>;
+          })}
+        </ol>
+        {alert && <p className={'process-alert ' + (state === 'HOLD_FAULT' || link.hostReconnected || link.lastReject ? 'font-semibold text-ng' : 'text-hold-ink')}>{alert}</p>}
+        <p className="process-source" title={state ? STATE_HINT[state] : undefined}>{sourceLabel}</p>
+      </Card>
+      {detailsOpen && <Dialog title="공정·통신 자세히" onClose={() => setDetailsOpen(false)}>
       <ProcessTrack
         state={state}
         route={route}
@@ -88,6 +111,7 @@ export function ProcessPanel({ st, link }: { st: StationSnapshot; link: LinkSnap
         {online && <li className="text-[12px] text-steel">운전 중에는 이 탭을 앞에 띄워 두세요. 뒤로 가면 연결 유지가 늦어져 장치가 HOLD할 수 있어요.</li>}
       </ul>
       <LinkLog />
-    </Card>
+      </Dialog>}
+    </>
   );
 }
