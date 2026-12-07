@@ -123,13 +123,13 @@
 .console-cloud-dialog { width:720px; }
 .console-dialog [data-testid=cloud-panel] { margin:0; padding:4px; border:0; }
 .console-dialog input,.console-dialog select { accent-color:var(--color-signal); }
-@media (min-width:1100px) and (min-height:660px) {
+@media (min-width:860px) and (min-height:660px) {
  .inspection-console { height:100dvh; min-height:0; }
  .console-workspace { flex:1; }
  .console-records { height:clamp(198px,25dvh,220px); flex:none; }
  .console-video-stage { min-height:0; }
 }
-@media (min-width:1100px) and (max-height:800px) and (min-height:660px) {
+@media (min-width:860px) and (max-height:800px) and (min-height:660px) {
  .inspection-console { gap:9px; padding:0 14px; }
  .console-nav { min-height:59px; }
  .console-brand-mark { width:36px; height:36px; border-radius:9px; }
@@ -149,7 +149,7 @@
  .console-footer { padding-bottom:7px; font-size:9px; }
  .console-dialog--drawer { top:130px; }
 }
-@media (max-width:1099px),(max-height:659px) {
+@media (max-width:859px),(max-height:659px) {
  .inspection-console { padding:0 12px; }
  .console-nav { flex-wrap:wrap; padding:14px 0 10px; gap:12px; }
  .console-nav-actions { flex-wrap:wrap; gap:14px; }
@@ -206,7 +206,7 @@
 .record-table td:first-child { padding-block:2px; }
 .record-table td img,.record-table td>span.size-8 { width:22px; height:22px; }
 .record-table td:nth-child(5) { max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-@media(min-width:1100px) and (max-height:800px) and (min-height:660px) {
+@media(min-width:860px) and (max-height:800px) and (min-height:660px) {
  .console-records { height:184px; }
  .console-nav { min-height:54px; }
  .console-status-strip>div { padding-block:6px; }
@@ -226,20 +226,55 @@
 /* Native dialog has an intrinsic fit-content height; drawers need an explicit bound. */
 .console-dialog--drawer { height:calc(100dvh - 166px); max-height:calc(100dvh - 166px); }
 .verdict-empty p:first-of-type { font-size:14px; }
-@media(min-width:1100px) and (max-height:800px) and (min-height:660px) {
+@media(min-width:860px) and (max-height:800px) and (min-height:660px) {
  .console-dialog--drawer { height:calc(100dvh - 148px); max-height:calc(100dvh - 148px); }
  .console-test-band { margin-inline:-14px; }
  .process-steps li { font-size:10px; }
 }
-@media(max-width:1099px),(max-height:659px) {
+@media(max-width:859px),(max-height:659px) {
  .console-dialog--drawer { height:calc(100dvh - 24px); max-height:calc(100dvh - 24px); }
  .console-test-band { margin-inline:-12px; }
 }
 
-@media(max-width:1099px),(max-height:659px) {
+@media(max-width:859px),(max-height:659px) {
  .console-nav-actions { min-width:0; max-width:100%; flex-shrink:1; }
  .console-brand { max-width:100%; }
 }
 @media(max-width:620px) {
  .console-nav-actions { width:100%; justify-content:flex-start; }
+}
+
+/* Smaller desktop windows retain the same workspace with narrower side panels. */
+@media(min-width:860px) and (max-width:1099px) and (min-height:660px) {
+ .inspection-console { padding-inline:12px; gap:9px; }
+ .console-nav { min-height:58px; gap:10px; }
+ .console-brand { gap:7px; }
+ .console-brand h1 { font-size:13px; }
+ .console-brand-mark { width:32px; height:32px; border-radius:8px; }
+ .console-brand .console-eyebrow { font-size:7px; letter-spacing:.1em; }
+ .console-nav-actions { gap:10px; }
+ .console-nav-link { font-size:11px; }
+ .console-mode-switch button { padding-inline:8px; }
+ .console-workspace { grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr); gap:9px; }
+ .console-records { grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr); gap:9px; }
+ .console-status-strip>div { padding:7px 9px; gap:6px; }
+ .console-status-strip>div>div>div:nth-child(2) { font-size:11px; }
+ .console-status-strip button { padding:3px 5px!important; font-size:10px!important; }
+ .console-video-controls { gap:6px; padding:8px; }
+ .console-video-controls button { font-size:11px; padding-inline:7px; }
+ .console-video-controls>span:not(.console-ref-status) { flex-wrap:wrap; }
+ .console-records [role=tab] { padding:3px 5px; font-size:9px; }
+ .console-records-list .console-card-header { padding-inline:10px; }
+ .record-table { table-layout:fixed; }
+ .record-table th,.record-table td { overflow-wrap:anywhere; white-space:normal; font-size:9px; }
+ .record-table th:first-child { width:28px; }
+ .record-table td:nth-child(2) { white-space:normal; font-size:9px; }
+ .record-table td:nth-child(5) { max-width:none; white-space:normal; }
+ .record-table td .text-\[12px\],.record-table td>span { font-size:9px; white-space:normal; }
+ .console-reference-drawer,.console-sim-drawer { width:calc((100vw - 38px)/2); }
+ .console-dialog--drawer { top:140px; height:calc(100dvh - 158px); max-height:calc(100dvh - 158px); }
+ .console-reference-drawer [aria-labelledby=ref-title]>div:last-child { padding:12px; }
+ .console-reference-drawer [aria-labelledby=ref-title] label { grid-template-columns:6rem minmax(0,1fr) 3rem; gap:6px; }
+ .console-test-band { margin-inline:-12px; }
+ .console-footer { font-size:9px; }
 }

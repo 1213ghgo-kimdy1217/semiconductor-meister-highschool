@@ -81,7 +81,7 @@ function check(name, ok, detail = '') {
     await page.reload({ waitUntil:'networkidle' });
     await page.waitForFunction(() => window.__station.getSnapshot().records.length >= 12);
 
-    for (const [width, height] of [[1366,768],[1440,900],[1920,1080],[1280,720]]) {
+    for (const [width, height] of [[1366,768],[1440,900],[1920,1080],[1280,720],[1024,768],[899,867]]) {
       await page.setViewportSize({ width, height });
       await checkGeometry(width + 'x' + height);
       const refButton = page.getByRole('button', { name: '기준 사진 등록', exact: true });
