@@ -1,4 +1,4 @@
-// 판정 근거 그림: 비교 원 안의 회색 영상 + 기준과 다른 곳(빨강) + 정상·불량 기준이 서로 다른 곳(파랑 점)
+// 판정 근거 그림: 차이(빨강), 정상·불량 구분점(파랑), 밝게 번진 반사 후보(노랑). 반사 후보를 결함처럼 빨갛게 겹치지 않는다.
 import type { FrameDetail } from '../core/vision/analyze';
 
 export type EvidenceLayer = 'view' | 'diff';
@@ -37,6 +37,12 @@ export function evidenceImage(d: FrameDetail, layer: EvidenceLayer): ImageData {
       r = r * (1 - a) + 232 * a;
       g = g * (1 - a) + 54 * a;
       b = b * (1 - a) + 44 * a;
+      if (d.glare?.[i]) {
+        // 실제 밝기·기준 차이에서 검출한 후보만 표시한다. 화면의 흰색만으로 반사라고 정하지 않는다.
+        r = 245;
+        g = 179;
+        b = 38;
+      }
     }
     img.data[j] = r;
     img.data[j + 1] = g;

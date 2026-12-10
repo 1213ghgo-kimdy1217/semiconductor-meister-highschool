@@ -87,4 +87,5 @@ jobs:
           node tests/e2e/desktop-layout.cjs || TEST_STATUS=1
           node tests/e2e/sim-flow.cjs || TEST_STATUS=1
           node tests/e2e/cloud-flow.cjs || TEST_STATUS=1
+          node tests/e2e/reflection-flow.cjs || TEST_STATUS=1
           exit "$TEST_STATUS"

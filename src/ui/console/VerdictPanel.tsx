@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LastShown, StationSnapshot } from '../../app/station';
 import { EXPECTED_LABEL, PLC_STATE_LABEL, type InspectionRecord } from '../../core/store/types';
-import { HOLD_LABEL, type FrameDetail, type Thresholds } from '../../core/vision/analyze';
+import { HOLD_LABEL, type FrameDetail, type HoldReason, type Thresholds } from '../../core/vision/analyze';
 import { evidenceImage, type EvidenceLayer } from '../evidence';
 import { Dialog } from './Dialog';
 import { btn, Card, clock, num, VerdictChip } from './kit';
@@ -21,6 +21,18 @@ function Evidence({ detail, layer, label }: { detail: FrameDetail; layer: Eviden
       <figcaption className="mt-1 text-center text-[12px] text-steel">{label}</figcaption>
     </figure>
   );
+}
+
+function holdGuide(reason: HoldReason | null): string | null {
+  if (reason === 'glare') return '조명·카메라 각도를 조정해 반사된 부분의 무늬가 보이게 해 주세요.';
+  if (reason === 'occluded') return '손·이물을 치우고 ROI와 기준 사진의 위치를 확인해 주세요.';
+  return null;
+}
+
+function evidenceLabel(detail: FrameDetail): string {
+  return detail.glare?.some((v) => v !== 0)
+    ? '빨강: 기준 차이 · 노랑: 반사 후보'
+    : '근거: 빨강 = 기준과 다른 곳';
 }
 
 function expectedMatch(last: LastShown): string | null {
@@ -107,9 +119,9 @@ export function VerdictPanel({ st }: { st: StationSnapshot }) {
             <div className="text-steel"><div>판정 {clock(new Date(performance.timeOrigin + o.decidedAt).toISOString())}</div><div>프레임 {o.frames.length}장 · {o.firstFrameAt !== null ? '첫 프레임 ' + Math.round(o.firstFrameAt - o.requestedAt) + 'ms' : '프레임 없음'}</div></div>
           </div>
           {match && <p className="verdict-match font-semibold">{match}</p>}
-          {o.verdict === 'HOLD' && <p className="verdict-hold text-hold-ink">{o.reason ? HOLD_LABEL[o.reason] + ' · ' : ''}판정보류는 불량으로 바꾸지 않아요.{last.source === 'device' ? ' 장치에 결과를 보내지 않아 방출하지 않아요.' : ''}</p>}
+          {o.verdict === 'HOLD' && <p className="verdict-hold text-hold-ink">{o.reason ? HOLD_LABEL[o.reason] + ' · ' : ''}{holdGuide(o.reason) ?? '판정보류는 불량으로 바꾸지 않아요.'}{last.source === 'device' ? ' 장치에 결과를 보내지 않아 방출하지 않아요.' : ''}</p>}
           <div className={'verdict-preview' + (hasDelivery ? ' with-delivery' : '')}>
-            {last.detail ? <div className="verdict-evidence"><Evidence detail={last.detail} layer="view" label="판정 프레임 (밝기 보정)" /><Evidence detail={last.detail} layer="diff" label="근거: 빨강 = 기준과 다른 곳" /></div>
+            {last.detail ? <div className="verdict-evidence"><Evidence detail={last.detail} layer="view" label="판정 프레임 (밝기 보정)" /><Evidence detail={last.detail} layer="diff" label={evidenceLabel(last.detail)} /></div>
               : <p className="verdict-no-evidence text-steel">근거 그림 없음 · 물체 없음·카메라 실패처럼 비교 전에 멈춘 경우</p>}
             {rec && hasDelivery && <dl className="verdict-delivery-summary">
               <div><dt>카메라 판정</dt><dd>{rec.verdict === 'HOLD' ? '판정보류' : rec.verdict}</dd></div>
@@ -132,7 +144,7 @@ export function VerdictPanel({ st }: { st: StationSnapshot }) {
           {match && <p className="mt-2 text-[13px] font-semibold">{match}</p>}
           {o.verdict === 'HOLD' && (
             <p className="mt-2 text-[13px] text-hold-ink">
-              판정보류는 불량으로 바꾸지 않아요.{last.source === 'device' ? ' 장치에 결과를 보내지 않아 방출하지 않아요.' : ''}
+              {holdGuide(o.reason)} 판정보류는 불량으로 바꾸지 않아요.{last.source === 'device' ? ' 장치에 결과를 보내지 않아 방출하지 않아요.' : ''}
             </p>
           )}
           {o.frames.length > 0 && (
@@ -147,11 +159,12 @@ export function VerdictPanel({ st }: { st: StationSnapshot }) {
           {last.detail ? (
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Evidence detail={last.detail} layer="view" label="판정 프레임 (밝기 보정)" />
-              <Evidence detail={last.detail} layer="diff" label="근거: 빨강 = 기준과 다른 곳" />
+              <Evidence detail={last.detail} layer="diff" label={evidenceLabel(last.detail)} />
             </div>
           ) : (
             <p className="mt-3 rounded bg-paper p-2 text-[12px] text-steel">근거 그림이 없어요 (물체 없음·카메라 실패처럼 비교 전에 멈춘 경우).</p>
           )}
+          {last.detail?.glare?.some((v) => v !== 0) && <p className="mt-1 text-[12px] text-hold-ink">노랑: 밝게 번진 반사 후보예요. 보이지 않는 무늬는 정상으로 추측하지 않아요.</p>}
           {last.detail?.disc && <p className="mt-1 text-[12px] text-steel">파란 점: 정상·불량 기준이 서로 다른 곳 (차이 영역 점수를 보는 곳)</p>}
           <Scores last={last} th={st.settings.thresholds} />
           {rec && last.source === 'device' && <Delivery rec={rec} />}

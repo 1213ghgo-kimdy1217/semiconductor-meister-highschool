@@ -35,6 +35,8 @@
 3. 상단 네 칸(카메라 · Uno USB · PLC 요청/운전 허가 · 기록 저장)을 확인한다. 펌웨어 교정값이 잠겨 있으면 「운전 잠김 · 교정값 미확인」으로 보인다.
 4. 운전·정지·복구·수거 확인은 **HMI**에서 한다. PLC가 새 검사를 요청하면 웹이 그 뒤의 새 프레임으로 판정해 OK/NG를 한 번 보낸다. 물체 없음·손 가림이면 기다리고, 판정이 불확실하면 보내지 않는다.
 
+빛반사와 밝기 차이: 무늬가 또렷하고 대비가 유지된 작은 조명 차이는 블록 안에서 보정해 불필요한 가림 판정을 줄인다. 강한 빛 때문에 무늬가 안 보이거나 기준과 맞지 않으면 계속 HOLD다. 근거 그림의 **노랑은 반사 후보**, 빨강은 기준과의 차이다. 화면의 흰색은 표시용 밝기 확대도 포함하므로 흰 부분만 보고 포화라고 단정하지 않는다. 반사 안내가 나오면 조명·카메라 각도를 조정해 무늬가 보이게 하고 **검사만 시험**으로 정상·불량을 다시 확인한다. 조명이나 설치 위치를 바꿨다면 해당 PC의 기준도 다시 찍는다.
+
 ### 3) 시험 모드
 상단 **시험 모드**: 실제 포트를 열지 않고 가상 카메라·가상 Uno·PLC·HMI·작업대로 전체 흐름을 연습한다. 시험 기록은 실제 운전 통계와 따로 집계된다.
 
@@ -84,6 +86,8 @@ npm install --no-save --package-lock=false playwright@1.56.1
 npx playwright install chromium
 node tests/e2e/sim-flow.cjs
 node tests/e2e/cloud-flow.cjs
+node tests/e2e/desktop-layout.cjs
+node tests/e2e/reflection-flow.cjs
 ```
 
 GitHub Actions의 [검증 설정](.github/workflows/verify.yml)도 단위 시험·타입 검사·빌드·브라우저 시나리오·번들 비밀값 검사를 실행한다. 클라우드 브라우저 시나리오의 응답은 시험용 모형이다. 실제 RLS 검증 범위와 하드웨어 미실시 항목은 [TEST_RESULTS.md](TEST_RESULTS.md)를 따른다.

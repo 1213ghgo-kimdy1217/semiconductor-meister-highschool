@@ -1,5 +1,7 @@
 # AGENTS.md
 
+최신 반사/조명 변경은 `codex/reflection-aware-inspection`이다. 검사기 `cmp1.1`의 제한된 블록 밝기 보정과 반사 후보 표시는 TEST_RESULTS 11장·HANDOFF 7장을 따른다. 강한 반사/가림을 정상으로 바꾸거나 근거 픽셀을 버리지 않는다. `npm test`는 CPU 경합으로 기존 카메라 시간 제한 시험이 흔들리지 않도록 파일별 직렬 실행하며 assertion/시간 제한은 유지한다. 브라우저 검증에 `tests/e2e/reflection-flow.cjs`도 포함한다.
+
 ## 프로젝트와 기준
 
 4인치(101.6mm) 인쇄 시편을 카메라로 OK·NG·HOLD 판정하고, 확정 OK/NG만 Uno 규약 V1로 PLC에 넘기는 웹 콘솔이다. 전용 저장소는 `1213ghgo-kimdy1217/semiconductor-meister-highschool`이다. 별도 `semiguard-ai` 서비스는 건드리지 않는다.
