@@ -5,7 +5,7 @@ import type { RoiImage } from './image';
 import { circleMask, dotMean, normalize, pearsonAt, sampleMask, sharpness, ZERO_POSE, type MaskInfo, type Pose } from './mask';
 import { ANALYSIS_N, CMP_RATIO, GLARE_LEVEL, type PreparedRefs } from './reference';
 
-export const ENGINE_VERSION = 'cmp1.0';
+export const ENGINE_VERSION = 'cmp1.1';
 export const METHOD = 'ref-compare';
 
 export interface Thresholds {
@@ -99,12 +99,20 @@ export interface FrameDetail {
   view: Float32Array;
   diff: Float32Array;
   disc: Uint8Array | null;
+  /** 예기치 않은 강한 밝기. 포화 직전도 포함한 반사 후보이며 결함이라고 단정하지 않는다. */
+  glare?: Uint8Array;
 }
 
 const BLOCK = 12;
 /** 블록 안 기준 무늬가 이보다 옅으면(정규화 단위) 상관은 보지 않는다 */
 const LOCAL_TEXTURE = 0.35;
 const LOCAL_MIN_CORR = 0.5;
+// 무늬가 살아 있는 블록의 작은 조명 차이만 허용한다. 평평한 가림이나 무늬 소실은 보정하지 않는다.
+const LIGHTING_MIN_CORR = 0.85;
+const LIGHTING_MAX_OFFSET = 1;
+// 잡음/축소 평균으로 245 바로 아래가 된 밝기 번짐도 원인 안내에 포함한다.
+// 이 후보 기준은 OK/NG 허용에 쓰지 않는다. 실제 포화 비율 제한은 GLARE_LEVEL을 유지한다.
+const GLARE_CANDIDATE_LEVEL = GLARE_LEVEL - 10;
 
 export function textureFloor(refs: PreparedRefs, th: Thresholds): number {
   if (th.minTexture !== null) return th.minTexture;
@@ -146,6 +154,10 @@ export function analyzeFrame(img: RoiImage, refs: PreparedRefs, th: Thresholds, 
   const sharpRef = nearNg && refs.sharpNg ? refs.sharpNg : refs.sharpOk;
   const nearZ = nearNg && refs.zNg ? refs.zNg.z : refs.zOk.z;
 
+  const glareMask = unexpectedGlareMask(raw, X.z, nearZ);
+  const glare = glareMask.reduce((sum, x) => sum + x, 0) / cmp.count;
+  const glareCandidates = unexpectedGlareMask(raw, X.z, nearZ, GLARE_CANDIDATE_LEVEL);
+  const brightFraction = glareCandidates.reduce((sum, x) => sum + x, 0) / cmp.count;
   const scores: FrameScores = {
     pose: best.pose,
     align: best.score,
@@ -157,7 +169,7 @@ export function analyzeFrame(img: RoiImage, refs: PreparedRefs, th: Thresholds, 
     margin,
     texture: refs.zOk.std > 0 ? X.std / refs.zOk.std : 0,
     sharp: sharpRef > 0 ? sharpness(X.z, cmp) / sharpRef : 0,
-    glare: unexpectedGlare(raw, X.z, nearZ),
+    glare,
     occlusion,
   };
 
@@ -166,7 +178,9 @@ export function analyzeFrame(img: RoiImage, refs: PreparedRefs, th: Thresholds, 
   let v: FrameVerdict;
   if (!refs.zNg || margin === null) v = hold('no_reference');
   else if (scores.texture < textureFloor(refs, th) || (gEmpty !== null && gEmpty > 0.5 && gEmpty > top)) v = hold('no_object');
-  else if (scores.glare > th.maxGlare) v = hold('glare');
+  // 포화 밝기와 무늬 소실이 함께 있으면 반사를 먼저 안내한다 (어느 경우든 HOLD).
+  // 반사 때문에 선명도도 낮아지거나 임계값 직전/직후에 '가림' 안내가 번갈아 나오는 경우다.
+  else if (scores.glare > th.maxGlare || (brightFraction > 0.005 && (scores.occlusion > th.maxOcclusion || scores.sharp < th.minSharp))) v = hold('glare');
   else if (scores.sharp < th.minSharp) v = hold('blur');
   else if (scores.occlusion > th.maxOcclusion) v = hold('occluded');
   else if (top < th.minMatch) v = hold('mismatch');
@@ -179,26 +193,33 @@ export function analyzeFrame(img: RoiImage, refs: PreparedRefs, th: Thresholds, 
     const n = ANALYSIS_N;
     const view = new Float32Array(n * n).fill(NaN);
     const diff = new Float32Array(n * n).fill(NaN);
+    const glareView = new Uint8Array(n * n);
     const ref = v.verdict === 'NG' && refs.zNg ? refs.zNg.z : refs.zOk.z;
     for (let k = 0; k < cmp.count; k++) {
       view[cmp.idx[k]] = raw[k];
       diff[cmp.idx[k]] = Math.abs(X.z[k] - ref[k]);
+      glareView[cmp.idx[k]] = glareCandidates[k];
     }
     let disc: Uint8Array | null = null;
     if (refs.disc) {
       disc = new Uint8Array(n * n);
       for (let i = 0; i < refs.disc.length; i++) disc[cmp.idx[refs.disc[i]]] = 1;
     }
-    detail = { n, view, diff, disc };
+    detail = { n, view, diff, disc, glare: glareView };
   }
   return { v, detail };
 }
 
 /** 반사: 포화됐고 기준보다 눈에 띄게 밝은 점의 비율. 원래 흰 인쇄 부분이 노출 때문에 포화된 것은 세지 않는다 */
 export function unexpectedGlare(raw: Float32Array, z: Float32Array, refZ: Float32Array): number {
-  let c = 0;
-  for (let k = 0; k < raw.length; k++) if (raw[k] >= GLARE_LEVEL && z[k] - refZ[k] > 0.8) c++;
-  return c / raw.length;
+  const mask = unexpectedGlareMask(raw, z, refZ);
+  return mask.reduce((sum, x) => sum + x, 0) / raw.length;
+}
+
+function unexpectedGlareMask(raw: Float32Array, z: Float32Array, refZ: Float32Array, level = GLARE_LEVEL): Uint8Array {
+  const mask = new Uint8Array(raw.length);
+  for (let k = 0; k < raw.length; k++) if (raw[k] >= level && z[k] - refZ[k] > 0.8) mask[k] = 1;
+  return mask;
 }
 
 /**
@@ -235,7 +256,6 @@ export function oddAreaFraction(x: Float32Array, refs: Float32Array[], mk: MaskI
         }
         const n = pts.length;
         e /= n;
-        if (e > blockErr) continue;
         const mx = sx / n;
         const mr = sr / n;
         let xx = 0;
@@ -249,7 +269,19 @@ export function oddAreaFraction(x: Float32Array, refs: Float32Array[], mk: MaskI
           xr += a * b;
         }
         const refStd = Math.sqrt(rr / n);
+        const frameStd = Math.sqrt(xx / n);
         const c = xx > 1e-9 && rr > 1e-9 ? xr / Math.sqrt(xx * rr) : 0;
+        // 전체 원의 평면 보정만으로 제거되지 않은 완만한 조명은 블록 평균을 바꾼다.
+        // 강한 상관·충분한 무늬·비슷한 대비를 모두 만족할 때만 작은 평균 차를 제거한다.
+        // 점을 버리거나 기준 무늬로 채우지 않으며 유사도/판정 여유/반사 제한은 그대로다.
+        const contrast = refStd > 0 ? frameStd / refStd : 0;
+        if (e > blockErr && refStd >= LOCAL_TEXTURE && frameStd >= LOCAL_TEXTURE && c >= LIGHTING_MIN_CORR &&
+            contrast >= 0.8 && contrast <= 1.25 && Math.abs(mx - mr) <= LIGHTING_MAX_OFFSET) {
+          e = 0;
+          for (const p of pts) e += Math.abs((x[p] - mx) - (r[p] - mr));
+          e /= n;
+        }
+        if (e > blockErr) continue;
         if (refStd < LOCAL_TEXTURE || c >= LOCAL_MIN_CORR) {
           fits = true;
           break;
