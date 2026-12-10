@@ -1,5 +1,7 @@
 # 인쇄 이미지 기반 모형 웨이퍼 검사 — 4인치 시연기 웹 콘솔
 
+2026-12-10 최신 변경: [반사·조명 오탐 수정 PR #4](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/pull/4), 검사기 `cmp1.1`. [CI 48504927428](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/actions/runs/48504927428)에서 단위 112/112·브라우저 194/194·타입/빌드/번들 검사가 통과했다. 운영 사이트에 반영했고 자세한 검증/한계는 TEST_RESULTS 11장을 따른다. 이전 PR #3 위에 쌓았으며 main에는 병합하지 않았다.
+
 4인치(지름 101.6mm) 모형 웨이퍼 윗면에 붙인 정상·불량 **인쇄 시편**을 고정 카메라로 촬영해 정상(OK)·불량(NG)·판정보류(HOLD)로 판정하고, 확정된 OK/NG만 Arduino Uno(직렬 규약 V1)를 거쳐 PLC에 전달하는 웹 화면이다.
 
 - 실제 반도체의 미세 결함을 검출하는 산업용 검사가 아니다. 인쇄 무늬를 실제 카메라로 찍은 정상·불량 기준과 비교할 뿐이다. 글자·QR을 읽지 않고, 외부 AI 모델·GPU 서버를 쓰지 않는다.

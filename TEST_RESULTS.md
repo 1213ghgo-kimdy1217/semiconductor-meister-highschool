@@ -237,3 +237,16 @@ Node 24.22.3, Vitest 4.1.12, Playwright 1.56.1/Chromium 141.0.7390.37. 기존 lo
 ### 11-3. 실제 검증의 한계
 
 사용자의 실제 인쇄물·카메라 원본과 PLC/HMI/Uno로는 시험하지 않았다. 회색 기준 비교는 조명 변화와 똑같이 보이는 모든 표면 얼룩을 물리적으로 구별하는 검사가 아니다. COMMISSIONING 절차의 실제 정상/불량 각 10회 이상 재촬영과 장치 인수 시험은 남는다. 밝기 번짐으로 무늬가 사라진 곳은 정상으로 추측하지 않는다. 기존 팀 로그인/REST/Storage HTTP 미준비 항목과 과거 SQL RLS 결과는 변경하지 않았다.
+
+### 11-4. 원격 CI와 운영 반영
+
+검증 코드 `c24079c74060248f0d9f87458ca9f905465b1735` / [CI 48504927428](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/actions/runs/48504927428), 작업 149008283292의 첫 실행이 성공했다. 단위 **112/112**, 화면 **129/129**, 기존 시험 모드 **25/25**, 클라우드 모의 **28/28**, 새 반사 **12/12**로 로컬 결과와 같다. 타입·빌드·번들 비밀값 검사도 성공했다. Git CLI 푸시 인증이 없어 GitHub 연결 도구로 커밋했고, 로컬 검증본과 원격 tree `645795313739baf33dd6d9c799ccbbb1a4ce66ef`가 동일함을 확인했다.
+
+Vercel Production `dpl_CJyF791NrBZ7N61cha6cv6ho5cyo`는 **READY**, 운영 별칭 `wafer-inspection-4inch.vercel.app`가 해당 배포를 가리킨다. 소스 메타데이터는 위 검증 코드다. main에 푸시하거나 병합하지 않았다. PR #4의 base는 기존 화면 브랜치다.
+
+- `/`, `/team`, `/print`: HTML 200.
+- `/assets/index-B7pxs_7Z.js`, `/assets/index-B5riOZxv.css`: 200. 새 JS의 `cmp1.1`·반사 안내·노랑 후보 설명, 개발 전용 station 연결 구문 미노출을 확인했다.
+- `/api/cloud-config`: 200, configured:false. 키 값은 출력하지 않았다.
+- `/api/not-a-route`: JSON 404.
+
+운영 사이트의 실제 카메라/장치 조작 시험은 하지 않았다. 로컬·CI 개발 서버의 가상 카메라 브라우저 검증과 운영 HTTP 확인을 구분한다. 배포는 같은 소스의 별도 빌드이며 CI 산출물과 바이너리 동일성을 주장하지 않는다. 마지막 문서 커밋은 실행 코드를 바꾸지 않고 위 결과만 기록한다.

@@ -1,6 +1,6 @@
 # 인수인계 — 4인치 모형 웨이퍼 검사 웹 콘솔
 
-최신 변경(2026-12-10): `codex/reflection-aware-inspection`, 검사기 `cmp1.1`. 반사/조명 변경은 아래 7장과 TEST_RESULTS 11장을 먼저 확인한다. 과거 배포 정보보다 최신 항목을 우선한다.
+최신 변경(2026-12-10): `codex/reflection-aware-inspection` / [PR #4](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/pull/4), 검사기 `cmp1.1`. 반사/조명 변경은 아래 7장과 TEST_RESULTS 11장을 먼저 확인한다. 과거 배포 정보보다 최신 항목을 우선한다.
 
 2026-11-14 갱신. 기준은 사용자 제공 `BAZE_Wafer_Inspection_Build_Brief_4inch.md`와 Uno 규약 V1이다. 지시서 원문과 `.baze-files/`는 공개 저장소에 올리지 않는다. 최신 시험 결과는 [TEST_RESULTS.md](TEST_RESULTS.md)를 읽는다.
 
@@ -164,3 +164,7 @@ README·환경 변수 예시·AGENTS·HANDOFF·TEST_RESULTS·마이그레이션�
 새 시험은 합성 조명/가림 7개, 밝기 보정 안전 범위 6개, 근거 표시 3개와 반사 브라우저 12개다. 이전 코드에 새 반사 시험 7개를 실행하면 3개가 실패하고 수정 후 통과했다. 무늬 소실·미등록 불량·대비 손실과 과도한 밝기 차이에서 억지 판정을 허용하지 않는다. 회색 기준 비교만으로 조명과 동일하게 보이는 모든 얼룩을 구별할 수 있는 것은 아니다.
 
 실제 사용자 카메라의 원본 프레임/기준은 제공되지 않아 사진의 원인을 수치로 확정하거나 실제 인식 성능을 검증하지 않았다. 새로고침 후 검사만 시험으로 정상/불량 각 10회 이상 재촬영한다. 강한 반사가 남으면 조명·카메라 각도와 인쇄물 평탄도를 확인하고 조명이 바뀐 PC 기준을 다시 등록한다. 실제 PLC/HMI/Uno 시험, 팀 저장 연결의 기존 미준비 항목은 그대로다. 실행 결과와 배포는 TEST_RESULTS 11장에 기록한다.
+
+최종 코드 `c24079c74060248f0d9f87458ca9f905465b1735`의 [CI 48504927428](https://github.com/1213ghgo-kimdy1217/semiconductor-meister-highschool/actions/runs/48504927428) 첫 실행이 성공했다. 로컬과 CI 모두 단위 112/112·브라우저 194/194, 타입·빌드·번들 검사를 통과했다. Git CLI 푸시 인증이 없어 연결된 GitHub API로 커밋했으며 로컬 검증본과 원격 Git tree가 동일함을 확인했다. 다음 작업은 이 원격 PR의 최신 head를 기준으로 한다.
+
+운영 배포 `dpl_CJyF791NrBZ7N61cha6cv6ho5cyo`는 READY이며 기존 별칭 `wafer-inspection-4inch.vercel.app`가 이 배포를 가리킨다. 새 JS에 `cmp1.1`과 반사 안내/후보 표시가 있고 HTTP 200임을 확인했다. 공개 설정은 여전히 configured:false이며 키 값을 출력하지 않았다. 최종 문서 커밋은 이 실행 결과만 기록하고 배포 코드를 바꾸지 않는다.
